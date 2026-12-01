@@ -2,10 +2,11 @@ import fs from 'node:fs/promises';
 import {knowledgeSummary} from '../src/lib/knowledge-contract.mjs';
 import {importHash} from '../src/lib/bulk-import.mjs';
 import {api} from './n8n-client.mjs';
+import {readAllRows} from './data-table-pages.mjs';
 const config=JSON.parse(await fs.readFile('.local/deployment.json','utf8')),knowledge=JSON.parse(await fs.readFile('.local/langdock-knowledge.json','utf8'));
 if(!config.knowledgeTableId)throw new Error('Provision the isolated knowledge table first');
 const table=await api('/data-tables/'+config.knowledgeTableId);if(table.name!=='Skill Design Studio knowledge dekra v1')throw new Error('Unexpected knowledge table');
-const existing=await api('/data-tables/'+config.knowledgeTableId+'/rows?limit=1000');const keys=new Set(existing.data.map(r=>r.workspace));
+const existing=await readAllRows(config.knowledgeTableId,api);const keys=new Set(existing.map(r=>r.workspace));
 const parts=[...Object.entries(knowledge.profiles).map(([id,p])=>({workspace:knowledge.id+':profile:'+id,revision:1,payload:JSON.stringify({profiles:{[id]:p}})})),{workspace:knowledge.id+':radar',revision:1,payload:JSON.stringify({radar:knowledge.radar})}].filter(p=>!keys.has(p.workspace));
 for(let i=0;i<parts.length;i+=50)await api('/data-tables/'+config.knowledgeTableId+'/rows','POST',{data:parts.slice(i,i+50)});
 for(let attempt=0;attempt<3;attempt++){
