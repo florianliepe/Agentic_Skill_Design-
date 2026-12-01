@@ -1,6 +1,6 @@
 'use client';
 import type {Case,Run,Workspace} from '@/lib/sbo-types';
-const labels:Record<string,string>={'sbo.profile.evolve.start':'Role evolution scenario','sbo.profile.draft.start':'Role profile','sbo.trend.scan.start':'Trend & emerging skills','sbo.upskill.propose.start':'Upskilling formats','sbo.support.ask.start':'Support assistant'};
+const labels:Record<string,string>={'sbo.profile.refine.start':'SME profile refinement','sbo.profile.evolve.start':'Role evolution scenario','sbo.profile.draft.start':'Role profile','sbo.trend.scan.start':'Trend & emerging skills','sbo.upskill.propose.start':'Upskilling formats','sbo.support.ask.start':'Support assistant'};
 export function RunReview({workspace,current,dirty,busy,onCommand,onRefresh}:{workspace:Workspace;current:Case;dirty:boolean;busy:boolean;onCommand:(op:string,payload:Record<string,unknown>,message:string)=>void;onRefresh:()=>void}){
  const runs=workspace.runs.filter(r=>r.caseId===current.id).slice().reverse();
  const adoptable=(r:Run)=>r.status==='succeeded'&&!r.adopted&&r.inputVersion===current.version&&!['sbo.support.ask.start','sbo.profile.evolve.start'].includes(r.operation);

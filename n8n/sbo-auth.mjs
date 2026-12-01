@@ -91,5 +91,5 @@ export function applyAuth(original,request,entropy,now=Date.now()){
  if(typeof command!=='string')return fail(422,'VALIDATION_ERROR','A workspace command is required.');
  if(!reads.includes(command)&&!member.platformRole&&!(member.roles||[]).some(r=>['sme','hrbp','business','coe'].includes(r)))return fail(403,'FORBIDDEN','Your workspace role allows reading only.');
  if(['sbo.coe.decide','sbo.business.decide','sbo.release.publish'].includes(command))return fail(403,'RELEASE_NOT_CONNECTED','Platform access does not grant formal business or CoE release authority.');
- return {write:false,status:200,response:{ok:true},forward:{...request.request,authContext:{verified:true,email:member.email,roles:member.roles||[],platformRole:member.platformRole||'User'}}};
+ return {write:false,status:200,response:{ok:true},forward:{...request.request,authContext:{verified:true,email:member.email,organizationId:store.organizationId||'dekra',roles:member.roles||[],platformRole:member.platformRole||'User'}}};
 }

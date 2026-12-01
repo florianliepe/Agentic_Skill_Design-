@@ -2,6 +2,7 @@ import {profileHash,validScenario} from '../src/lib/profile-evolution.mjs';
 export function applyEvolutionDraft(workspace,p,now){
  const run=workspace.runs.find(r=>r.id===p.runId),c=workspace.cases.find(c=>c.id===run?.caseId),editing=!!c?.evolution&&c.evolution.runId===run?.id&&run?.adopted,proposal=editing?c.evolution:run?.result?.profileEvolution;
  if(!c||!proposal||run.operation!=='sbo.profile.evolve.start'||run.status!=='succeeded'||run.adopted&&!editing)return {error:'A successful role scenario or its saved future draft is required.'};
+ if(run.sourceBinding&&(run.sourceBinding.organizationId!==(workspace.organization?.id||'dekra')||run.sourceBinding.knowledgeId!==(workspace.knowledge?.id||null)))return {error:'Organisation or knowledge package changed; reanalyse before applying this scenario.'};
  if(c.archivedAt||c.version!==p.caseVersion||!editing&&c.version!==run.inputVersion||profileHash(c)!==proposal.sourceProfileHash)return {error:'The source profile or saved future draft changed. Refresh, or run the revised profile again before applying it.'};
  if(!validScenario(p.scenario)||Object.keys(proposal.scenario).some(k=>p.scenario[k]!==proposal.scenario[k]))return {error:'The sliders changed. Reanalyse this scenario before applying its proposal.'};
  if(!Array.isArray(p.edits)||p.edits.length>30||new Set(p.edits.map(e=>e.id)).size!==p.edits.length)return {error:'Invalid scenario edits.'};

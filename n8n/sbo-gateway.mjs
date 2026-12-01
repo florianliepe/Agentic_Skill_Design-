@@ -2,6 +2,7 @@
 export function routeFor(operation){
  const routes={
   'sbo.import.mapping.start':{primary:'gpt-6-luna',fallback:'claude-sonnet-5',maxTokens:2800},
+  'sbo.profile.refine.start':{primary:'gpt-6-luna',fallback:'claude-sonnet-5',maxTokens:6000},
   'sbo.profile.draft.start':{primary:'gpt-6-luna',fallback:'claude-sonnet-5',maxTokens:6000},
   'sbo.profile.evolve.start':{primary:'gpt-6-luna',fallback:'claude-sonnet-5',maxTokens:6500,reasoningEffort:'low'},
   'sbo.trend.scan.start':{primary:'gpt-6-luna',fallback:'claude-sonnet-5',maxTokens:7000,reasoningEffort:'low'},
@@ -26,7 +27,7 @@ export function gatewayFailure(response){
 }
 export function gatewayValidation(output,prepared,validateMapping,validateSpecialist){
  const failure=gatewayFailure(output),body=output.body??output;
- const validated=failure?{valid:false,errors:[failure.code]}:prepared.operation==='sbo.profile.draft.start'?validateMapping(body.choices[0].message.content,prepared):validateSpecialist(body.choices[0].message.content,prepared);
+ const validated=failure?{valid:false,errors:[failure.code]}:['sbo.profile.draft.start','sbo.profile.refine.start'].includes(prepared.operation)?validateMapping(body.choices[0].message.content,prepared):validateSpecialist(body.choices[0].message.content,prepared);
  if(prepared.sourcesUnavailable)return {valid:false,errors:['SOURCE_UNAVAILABLE']};
  if(validated.valid&&prepared.sources&&prepared.requestedSourceCount>prepared.sources.length){if(validated.quality!=='incomplete_evidence')validated.quality='partial_sources';validated.result.residuals.push('Some selected sources could not be retrieved; review the reduced source coverage.');}
  if(validated.valid&&prepared.sources?.some(s=>s.sourceMode==='cached'))validated.result.residuals.push('Some evidence uses previously retrieved source text after live retrieval failed. Check the recorded retrieval dates before business adoption.');
