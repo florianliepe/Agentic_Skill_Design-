@@ -30,15 +30,16 @@ for(const [a,b,n] of [['Personal access','Fresh entropy'],['Fresh entropy','Read
 const internalWorkflow=JSON.parse(await fs.readFile('n8n/sbo-workspace-api.template.json','utf8'));
 internalWorkflow.name='Skill Design Studio | personal workspace v1';internalWorkflow.settings.callerPolicy='workflowsFromSameOwner';
 const trigger=internalWorkflow.nodes.find(n=>n.name==='Team API');trigger.type='n8n-nodes-base.executeWorkflowTrigger';trigger.typeVersion=1.1;trigger.parameters={inputSource:'passthrough'};delete trigger.credentials;delete trigger.webhookId;
+for(const n of internalWorkflow.nodes)if(n.parameters.jsCode)n.parameters.jsCode=n.parameters.jsCode.replaceAll('$("Team API").first().json.body','$("Team API").first().json.request');
 const validator=internalWorkflow.nodes.find(n=>n.name==='Validate command');validator.parameters.jsCode=validator.parameters.jsCode.replace('$("Team API").first().json.body','$("Team API").first().json.request');
-validator.parameters.jsCode=validator.parameters.jsCode.replace('applyCommand(JSON.parse(rows[0].json.payload),$("Team API").first().json.request)', 'applyCommand(JSON.parse(rows[0].json.payload),$("Team API").first().json.request,undefined,$("Team API").first().json.request.authContext)');
+validator.parameters.jsCode=validator.parameters.jsCode.replace('applyCommand(hydrated,$("Team API").first().json.request)', 'applyCommand(hydrated,$("Team API").first().json.request,undefined,$("Team API").first().json.request.authContext)');
 const respond=internalWorkflow.nodes.find(n=>n.name==='Respond');respond.type='n8n-nodes-base.code';respond.typeVersion=2;respond.parameters={jsCode:'return [{json:$json}];'};
 await fs.writeFile('n8n/sbo-personal-workspace.template.json',JSON.stringify(internalWorkflow,null,2)+'\n');
 console.log('Generated isolated personal-access and private workspace templates. No credentials or authentication state are bundled.');
 
 // Inline the trusted command path after membership validation; no child execution per HTTP request.
 const privateNodes=internalWorkflow.nodes.filter(n=>!['Team API','Respond'].includes(n.name));
-for(const node of privateNodes){const copy=structuredClone(node);copy.id='inline-'+copy.id;copy.position[1]+=500;if(copy.name==='Validate command')copy.parameters.jsCode=copy.parameters.jsCode.replaceAll('$("Team API").first().json.request','$("Forward verified command").first().json.forward');nodes.push(copy);}
+for(const node of privateNodes){const copy=structuredClone(node);copy.id='inline-'+copy.id;copy.position[1]+=500;if(copy.parameters.jsCode)copy.parameters.jsCode=copy.parameters.jsCode.replaceAll('$("Team API").first().json.request','$("Forward verified command").first().json.forward');nodes.push(copy);}
 const oldIndex=nodes.findIndex(n=>n.name==='Private workspace operation');nodes.splice(oldIndex,1);delete connections['Private workspace operation'];
 connections['Forward verified command'].main[0]=[{node:'Read workspace',type:'main',index:0}];
 for(const [from,value] of Object.entries(internalWorkflow.connections)){if(from==='Team API')continue;connections[from]=structuredClone(value);for(const outputs of connections[from].main||[])for(const target of outputs)if(target.node==='Respond')target.node='Respond personally';}

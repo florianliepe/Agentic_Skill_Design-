@@ -3,8 +3,8 @@ export function knowledgeCommand(w,op,p,actor,now){
  const c=w.cases.find(c=>c.id===p.caseId),fail=message=>({error:message});
  if(!c||p.caseVersion!==c.version)return fail('Refresh this exact case before applying a prepared profile or clarification.');
  if(c.archivedAt||w.runs.some(r=>r.caseId===c.id&&['queued','running'].includes(r.status)))return fail('Restore the case and finish its active analysis first.');
- const pack=profilePackage(w,c.roleId);if(!pack)return fail('No reconciled source proposal exists for this role.');
  if(op==='sbo.knowledge.profile.apply'){
+  const pack=profilePackage(w,c.roleId);if(!pack)return fail('No reconciled source proposal exists for this role.');
   if(p.knowledgeId!==w.knowledge.id||c.requirements.length)return fail('Prepared proposals can initialise an empty saved profile only; existing work is preserved.');
   w.history=[...(w.history||[]),{caseId:c.id,version:c.version,snapshot:JSON.parse(JSON.stringify(c))}];
   c.requirements=JSON.parse(JSON.stringify(pack.requirements));c.preparedProfile={knowledgeId:w.knowledge.id,sourceRoleId:pack.sourceRoleId,status:'ESTIMATED_NOT_REVIEWED'};
