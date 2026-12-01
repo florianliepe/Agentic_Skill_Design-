@@ -1,5 +1,6 @@
 export function mergeTransportWorkspace(previous,incoming){
  if(!incoming)return previous;
+  if(previous?.organization&&incoming.organization&&previous.organization.id!==incoming.organization.id)throw new Error('Organisation changed: discard cached data and sign in to the selected organisation again.');
  if(!Array.isArray(incoming.skills)||!Array.isArray(incoming.roles)){
   if(!previous)throw new Error('Bootstrap the workspace before requesting compact data.');
   if(incoming.revision<previous.revision)return previous;

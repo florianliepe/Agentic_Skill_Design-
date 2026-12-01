@@ -1,10 +1,14 @@
 import type { Response, Workspace } from './sbo-types';
 import {mergeTransportWorkspace,retryableTransportStatus} from './sbo-transport.mjs';
+import {organisationRegistry} from './organisations.mjs';
 let workspaceCache:{access:string;workspace:Workspace}|null=null;
 export function clearWorkspaceCache(){workspaceCache=null;}
 export const apiUrl=process.env.NEXT_PUBLIC_SBO_API_URL || 'https://eraneos-agentic-platform.azurewebsites.net/webhook/agentic-skill-design-v1';
 export class WorkspaceError extends Error {constructor(message:string,public code:string,public status:number){super(message);this.name='WorkspaceError';}}
-export const personalApiUrl=process.env.NEXT_PUBLIC_SBO_PERSONAL_API_URL||'https://eraneos-agentic-platform.azurewebsites.net/webhook/agentic-skill-design-auth-v1';
+export const organisations:{id:string;label:string;personalApiUrl:string}[]=organisationRegistry(process.env.NEXT_PUBLIC_SBO_ORGANIZATIONS,process.env.NEXT_PUBLIC_SBO_PERSONAL_API_URL||'https://eraneos-agentic-platform.azurewebsites.net/webhook/agentic-skill-design-auth-v1');
+export let selectedOrganisation=organisations[0].id;
+export let personalApiUrl=organisations[0].personalApiUrl;
+export function selectOrganisation(id:string){if(id===selectedOrganisation)return;const org=organisations.find(o=>o.id===id);if(!org)throw new Error('Unknown organisation');selectedOrganisation=id;personalApiUrl=org.personalApiUrl;clearWorkspaceCache();}
 export type PlatformRole='Owner'|'Developer'|'User';
 export type AdminSnapshot={canEdit:boolean;platformRole:PlatformRole;email:string;revision:number;members:{email:string;platformRole:PlatformRole;active:boolean;passwordConfigured:boolean;activeSessions:number}[];audit:{at:string;actor:string;action:string;target:string}[]};
 export type PersonalSession={token:string;expiresAt:number;user:{email:string;roles:string[];platformRole:PlatformRole}};

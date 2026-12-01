@@ -1,0 +1,9 @@
+// Prepare an isolated customer deployment. Does not grant access or contact n8n.
+import fs from 'node:fs/promises';
+const [id,label]=process.argv.slice(2);if(!/^[a-z][a-z0-9-]{1,39}$/.test(id||'')||!label)throw new Error('Usage: node scripts/prepare-organisation.mjs customer-id "Customer name"');
+const dir='.local/organisations/'+id;await fs.mkdir(dir,{recursive:true});
+const templates=['sbo-personal-access','sbo-personal-workspace','sbo-mapping-worker'];
+for(const name of templates){const w=JSON.parse(await fs.readFile('n8n/'+name+'.template.json','utf8'));w.name+=' | '+id;for(const node of w.nodes){if(node.type==='n8n-nodes-base.webhook'){node.parameters.path+='-'+id;node.webhookId+='-'+id;}}await fs.writeFile(dir+'/'+name+'.json',JSON.stringify(w,null,2));}
+await fs.writeFile(dir+'/workspace.json',JSON.stringify({schemaVersion:1,organization:{id,label},revision:1,skills:[],roles:[],cases:[],runs:[],audit:[],sourceManifest:[],mode:'pilot',identityVerified:true,governanceMode:'HRBP validates; Business SME lead approves profiles; CoE publishes catalogue changes'},null,2));
+await fs.writeFile(dir+'/provisioning.json',JSON.stringify({organizationId:id,label,status:'PREPARED_NOT_DEPLOYED',requirements:['Provision unique workspace, authentication and research-cache tables; never reuse DEKRA table IDs.','Set auth-store organizationId to this organisation. Empty members and sessions until explicitly provisioned.','Bind isolated worker/auth workflow IDs; leave legacy team webhook absent.','Load only this customer’s authorised catalogue, roles and knowledge.','Run cross-organisation read/write/token and callback rejection tests before activation.'],registryEntry:{id,label,personalApiUrl:'https://eraneos-agentic-platform.azurewebsites.net/webhook/agentic-skill-design-auth-v1-'+id}},null,2));
+console.log('Prepared isolated customer templates without customer data, credentials, membership grants or deployment.');
