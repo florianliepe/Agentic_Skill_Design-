@@ -6,7 +6,7 @@ export function routeFor(operation){
   'sbo.profile.draft.start':{primary:'gpt-6-luna',fallback:'claude-sonnet-5',maxTokens:6000},
   'sbo.profile.evolve.start':{primary:'gpt-6-luna',fallback:'claude-sonnet-5',maxTokens:6500,reasoningEffort:'low'},
   'sbo.trend.scan.start':{primary:'gpt-6-luna',fallback:'claude-sonnet-5',maxTokens:7000,reasoningEffort:'low'},
-  'sbo.upskill.propose.start':{primary:'gpt-6-luna',fallback:'claude-sonnet-5',maxTokens:5000},
+  'sbo.upskill.propose.start':{primary:'gpt-6-luna',fallback:'claude-sonnet-5',maxTokens:5000,reasoningEffort:'low'},
   'sbo.support.ask.start':{primary:'gpt-6-luna',fallback:'claude-sonnet-5',maxTokens:1800}
  };
  if(!routes[operation])throw new Error('UNSUPPORTED_AGENT_OPERATION');
