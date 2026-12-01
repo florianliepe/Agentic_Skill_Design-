@@ -29,6 +29,7 @@ jobs:
         env:
           NEXT_PUBLIC_SBO_API_URL: ${{ vars.NEXT_PUBLIC_SBO_API_URL }}
           NEXT_PUBLIC_SBO_ENABLED: ${{ vars.NEXT_PUBLIC_SBO_ENABLED }}
+          NEXT_PUBLIC_SBO_ORGANIZATIONS: ${{ vars.NEXT_PUBLIC_SBO_ORGANIZATIONS }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: out

@@ -19,7 +19,7 @@ export function prepareMapping(workspace,run){
   const terms=new Set(Object.values(sections).join(' ').toLowerCase().match(/[\p{L}]{4,}/gu)||[]);
   const ranked=workspace.skills.map(s=>({skill:s,score:(`${s.name} ${s.definition}`.toLowerCase().match(/[\p{L}]{4,}/gu)||[]).reduce((n,t)=>n+(terms.has(t)?1:0),0)})).sort((a,b)=>b.score-a.score||a.skill.id.localeCompare(b.skill.id));
   // Retrieval budget is not a profile quota. Native competencies remain available for semantic comparison.
-  const candidates=[...new Map([...ranked.filter(x=>x.score>0).slice(0,50).map(x=>x.skill),...workspace.skills.filter(s=>s.id.startsWith('CFC-'))].map(s=>[s.id,s])).values()];
+  const candidates=[...new Map([...c.requirements.map(r=>workspace.skills.find(s=>s.id===r.skillId)).filter(Boolean),...ranked.filter(x=>x.score>0).slice(0,50).map(x=>x.skill),...workspace.skills.filter(s=>s.id.startsWith('CFC-'))].map(s=>[s.id,s])).values()];
   const affected=new Set((c.clarifications||[]).filter(q=>q.state==='answered').flatMap(q=>q.affectedRequirementIds||[]));
   const unaffectedRequirements=run.operation==='sbo.profile.refine.start'?c.requirements.filter(r=>!affected.has(r.id)):[];
   return {agentVersion,runId:run.id,inputVersion:run.inputVersion,unaffectedRequirements,role,caseContext:{unit:c.unit,question:c.question,currentRequirements:c.requirements,clarifications:c.clarifications||[],refinement:run.operation==='sbo.profile.refine.start'},candidates,sections,messages:[
