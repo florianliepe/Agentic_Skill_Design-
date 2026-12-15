@@ -127,3 +127,5 @@
 .skill-grid dialog button{float:right}
 .skill-grid article{border-top:1px solid #ded9d3;margin-top:12px;padding-top:12px}
 @media(max-width:600px){.studio .grid-scroll th:first-child{width:128px}}
+
+.radar-export{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;padding:10px 12px;background:#f6f2ee;border-left:3px solid #ff6428;font-size:13px}.radar-export strong{margin-right:auto}.radar-export select{width:auto;max-width:100%;padding:7px;border:1px solid #d5ccc4;border-radius:4px;background:white}

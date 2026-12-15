@@ -57,7 +57,19 @@ gateway('Expanded research model',2800,800);
 add('Validate expanded result','code',{jsCode:source+'\nconst p=$("Prepare expanded model").first().json;return [{json:{runId:p.runId,validated:gatewayValidation($input.first().json,p,validateMapping,validateSpecialist)}}];'},3000,800);
 connections['Validate model result']={main:[[ {node:'Decide research expansion',type:'main',index:0} ]]};
 link('Decide research expansion','Needs deeper research');link('Needs deeper research','Prepare extra sources',0);link('Needs deeper research','Read for completion',1);link('Prepare extra sources','Fetch extra evidence');link('Fetch extra evidence','Prepare expanded model');link('Prepare expanded model','Expanded research model');link('Expanded research model','Validate expanded result');link('Validate expanded result','Read for completion');
-for(const node of nodes.filter(n=>n.name.startsWith('Prepare completion')))node.parameters.jsCode=node.parameters.jsCode.replace('const v=$("Validate model result").first().json;','let v;try{v=$("Validate expanded result").first().json;}catch{v=$("Validate model result").first().json;}');
+
+// Preserve the validated radar even if the scoped review fails or times out.
+add('Prepare scoped heatmap','code',{jsCode:source+'\nconst v=$input.first().json;const w=JSON.parse($("Claim unchanged revision").first().json.payload);return [{json:{original:{runId:v.runId,validated:v.validated},...heatmapRequest(v,w)}}];'},3300,850);
+add('Review scopes','if',{conditions:{options:{caseSensitive:true,typeValidation:'strict',version:2},conditions:[{id:'review',leftValue:'={{ $json.review }}',rightValue:true,operator:{type:'boolean',operation:'true',singleValue:true}}],combinator:'and'},options:{}},3500,850,{typeVersion:2.2});
+gateway('Emerging skills heatmap agent',3700,950);
+add('Validate scoped heatmap','code',{jsCode:source+'\nconst p=$("Prepare scoped heatmap").first().json;return [{json:mergeHeatmap(p.original,p.review?$input.first().json:null)}];'},3900,850);
+for(const n of ['Validate expanded result','Needs deeper research']){
+ for(const branch of connections[n].main)for(const edge of branch)if(edge.node==='Read for completion')edge.node='Prepare scoped heatmap';
+}
+link('Prepare scoped heatmap','Review scopes');link('Review scopes','Emerging skills heatmap agent',0);link('Review scopes','Validate scoped heatmap',1);
+link('Emerging skills heatmap agent','Validate scoped heatmap');link('Validate scoped heatmap','Read for completion');
+for(const node of nodes.filter(n=>n.name.startsWith('Prepare completion')))node.parameters.jsCode=node.parameters.jsCode.replace('const v=$("Validate model result").first().json;','const v=$("Validate scoped heatmap").first().json;');
+
 nodes.find(n=>n.name==='Fetch public research evidence').parameters.options.timeout=10000;
 await fs.writeFile('n8n/sbo-mapping-worker.template.json',JSON.stringify({name:'Skill Design Studio | mapping worker v1',nodes,connections,settings:{executionOrder:'v1',callerPolicy:'workflowsFromSameOwner',saveDataErrorExecution:'none',saveDataSuccessExecution:'none',saveManualExecutions:false,executionTimeout:360}},null,2)+'\n');
 console.log('Generated routed worker: bounded gateway recovery plus one evidence expansion pass; no auth retry; three completion CAS attempts.');

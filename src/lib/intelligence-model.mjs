@@ -22,7 +22,7 @@ export function intelligenceScopes(workspace,kind){
 export function intelligenceCell(workspace,row,kind,scopeId,metric){
  const index=indexed(workspace),details=[];
  if(['relevance','impact','urgency','confidence'].includes(metric)){
-  for(const {c,signal,scope} of index.findings.get(JSON.stringify([kind,scopeId,row.key]))||[]){const value=metric==='relevance'?scope.relevance:metric==='impact'?scope.impact:metric==='urgency'?signal.urgencyScore:signal.confidenceScore;details.push({value:value??null,context:scope.reason,caseTitle:c.title,task:signal.taskChange,sourceUrl:signal.sourceUrl,signalId:signal.id});}
+  for(const {c,signal,scope} of index.findings.get(JSON.stringify([kind,scopeId,row.key]))||[]){const value=metric==='relevance'?scope.relevance:metric==='impact'?scope.impact:metric==='urgency'?scope.urgency:signal.confidenceScore;details.push({value:value??null,context:[scope.reason,scope.action].filter(Boolean).join(" · "),caseTitle:c.title,task:signal.taskChange,sourceUrl:signal.sourceUrl,signalId:signal.id});}
  }else{
   for(const {c,req} of index.requirements.get(JSON.stringify([kind,scopeId,row.skillId]))||[]){
    const skill=index.skills.get(req.skillId),b=c.baselines.find(b=>b.skillId===req.skillId&&b.context===req.task&&b.demandConfirmed),target=Number.isInteger(req.target)&&skill?.anchors[req.target-1]?req.target:null,current=Number.isInteger(b?.current)&&skill?.anchors[b.current-1]?b.current:null;
