@@ -1,4 +1,5 @@
 "use client";
+import {publicText} from '@/lib/skill-label.mjs';
 import { SkillGrid } from "./skill-grid";
 import { useState } from "react";
 import type { Case, Role, Workspace } from "@/lib/sbo-types";
@@ -441,7 +442,7 @@ export function ProfileExplorer({
                 {ids.map((id) => (
                   <tr key={id}>
                     <th>
-                      {workspace.skills.find((s) => s.id === id)?.name || id}
+                      {workspace.skills.find((s) => s.id === id)?.name || publicText(id,workspace.skills)}
                     </th>
                     {compared.map((c) => {
                       const rs = c.requirements.filter((r) => r.skillId === id);

@@ -1,3 +1,4 @@
+import {skillLabel} from './skill-label.mjs';
 // Shared deterministic rules: used unchanged by the browser and n8n validator.
 export const ruleVersion = 'sbo-rules-1.0.0';
 export function priority(relevance, severity, critical = false) {
@@ -23,7 +24,7 @@ export function assessRequirement(requirement, baseline, skill, relevance) {
 export function assessCase(c, skills) { return c.requirements.map(r=>assessRequirement(r,c.baselines.find(b=>b.skillId===r.skillId&&b.context===r.task),skills.find(s=>s.id===r.skillId),c.relevance)); }
 export function searchSkills(skills, query, category='All') {
   const terms=query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  return skills.filter(s=>(category==='All'||s.category===category)&&terms.every(t=>`${s.id} ${s.name} ${s.definition} ${s.family}`.toLowerCase().includes(t)));
+  return skills.filter(s=>(category==='All'||s.category===category)&&terms.every(t=>`${skillLabel(s.id,s.category)} ${s.name} ${s.definition} ${s.family}`.toLowerCase().includes(t)));
 }
 export function reviewBlockers(c, skills) {
   const blockers=[];

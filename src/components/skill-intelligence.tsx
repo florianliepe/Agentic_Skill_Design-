@@ -1,4 +1,5 @@
 "use client";
+import {skillLabel,publicText} from '@/lib/skill-label.mjs';
 import { useMemo, useState } from "react";
 import type { Case, Role, Skill, Workspace } from "@/lib/sbo-types";
 import { intelligenceRows } from "@/lib/intelligence-model.mjs";
@@ -27,7 +28,7 @@ export function SkillIntelligence({
       intelligenceRows(workspace, true).filter(
         (r) =>
           (category === "All" || r.category === category) &&
-          `${r.name} ${r.category} ${r.family} ${r.skillId || ""}`
+          `${r.name} ${r.category} ${r.family} ${skillLabel(r.skillId || "",r.category)}`
             .toLowerCase()
             .includes(query.toLowerCase()),
       ),
@@ -160,7 +161,7 @@ export function SkillIntelligence({
                     </td>
                     <td>
                       {r.status}
-                      <small className="block">{r.sourceRef}</small>
+                      <small className="block">{publicText(r.sourceRef,workspace.skills)}</small>
                     </td>
                     <td>
                       {r.skillId && (

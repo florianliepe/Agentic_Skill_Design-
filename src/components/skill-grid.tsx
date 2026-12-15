@@ -1,4 +1,5 @@
 "use client";
+import {skillLabel} from '@/lib/skill-label.mjs';
 import { useState, useRef } from "react";
 import {
   intelligenceCell,
@@ -83,7 +84,7 @@ function Matrix({
   const matches = intelligenceRows(data, all).filter(
     (r) =>
       (!category || category === r.category) &&
-      [r.name, r.family, r.category, r.skillId]
+      [r.name, r.family, r.category, skillLabel(r.skillId||"",r.category)]
         .join(" ")
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
