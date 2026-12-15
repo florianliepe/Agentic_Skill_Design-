@@ -34,3 +34,18 @@ test('expired lease becomes explicit timeout, never a synthetic success',()=>{co
 test('gateway failures stay distinct from invalid model output',()=>{const w=base();w.runs.push({id:'run',status:'running'});const result=JSON.parse(completeRun(w,'run',{valid:false,errors:['GATEWAY_ERROR']}).payload).runs[0];assert.equal(result.status,'failed');assert.equal(result.quality,'incomplete');assert.equal(result.stage,'Gateway request failed');});
 
 test('one JSON code fence is accepted but surrounding prose is rejected',()=>{const fenced='```json\n'+JSON.stringify(answer())+'\n```';assert.equal(validateMapping(fenced,prepared()).valid,true);assert.equal(validateMapping('Here is a suggestion: '+fenced,prepared()).valid,false);});
+
+test('refinement sends answered facts only and preserves a second task for the same skill',()=>{
+ const inputCase={...c,requirements:[req,{...req,id:'R2',task:'Review exceptions'}],clarifications:[
+ {id:'A',state:'answered',text:'Which evidence?',answer:'Verify original records',affectedRequirementIds:['R1']},
+ {id:'P',state:'parked',text:'When?',answer:'Do not treat as evidence',affectedRequirementIds:['R2']}]};
+ const p=prepareMapping(base(),{id:'review',operation:'sbo.profile.refine.start',inputCase});
+ const context=JSON.parse(p.messages[1].content).reviewContext;
+ assert.equal(context.clarifications[0].answer,'Verify original records');
+ assert.equal(context.clarifications[1].answer,undefined);
+ assert.deepEqual(context.requirements.map(r=>r.affected),[true,false]);
+ const validated=validateMapping(answer(),p);
+ assert.equal(validated.quality,'partial_with_residuals');
+ assert.equal(validated.result.requirements.length,2);
+ assert.equal(validated.result.requirements[0].id,'R2');
+});
