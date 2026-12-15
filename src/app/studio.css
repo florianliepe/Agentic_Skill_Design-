@@ -93,3 +93,37 @@
 .scenario-method{margin:0 0 12px;font-size:12px}
 .evolution-change{max-height:460px}
 @media(max-width:1250px){.evolution-change{max-height:none}}
+
+.studio .skill-grid{min-width:0;padding:14px;margin-top:8px}
+.grid-line,.grid-key{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.grid-line:first-child{justify-content:space-between}
+.grid-line :is(input,select){width:auto;max-width:100%;min-width:0;font-size:13px;padding:7px 10px;min-height:36px;border:1px solid #d5ccc4;border-radius:5px;background:white}
+.grid-line input{flex:1 1 150px}
+.skill-grid summary{cursor:pointer;font-size:13px;font-weight:600}
+.skill-grid .scope-selector{max-height:180px;overflow:auto}
+.grid-key{font-size:12px;margin:12px 0;gap:4px}
+.grid-key b,.grid-key small{margin:0 10px;font-size:12px}
+.grid-key b{margin-left:0}
+.grid-key span{padding:4px 9px;border-radius:3px}
+.grid-scroll{overflow:auto;max-height:64vh;border:1px solid #ded9d3;border-radius:6px}
+.studio .grid-scroll table{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;margin:0}
+.studio .grid-scroll th{background:#f5f2ee;position:sticky;top:0;z-index:2;vertical-align:middle;text-align:center;padding:9px 5px;line-height:1.25;font-size:12px;white-space:normal;overflow-wrap:anywhere;font-weight:600}
+.studio .grid-scroll th:first-child{left:0;text-align:left;width:190px;padding-left:10px;z-index:3}
+.studio .grid-scroll tbody th{top:auto;background:white;z-index:1}
+.studio .grid-scroll td{padding:2px;vertical-align:middle}
+.grid-scroll button{display:block;width:100%;border:0;border-radius:3px;min-height:32px;font-size:12px;font-weight:600;cursor:pointer;overflow-wrap:anywhere}
+.grid-scroll button:is(:hover,:focus-visible){outline:2px solid #191919;outline-offset:1px}
+.studio .grid-scroll tr:hover th{background:#ffe5d6}
+.skill-grid .pale{background:#f4ede7;color:#342e28}
+.skill-grid .light{background:#ffd2b8;color:#392317}
+.skill-grid .mid{background:#ffab77;color:#342114}
+.skill-grid .deep{background:#f87535;color:#22160f}
+.skill-grid .dark{background:#9e360e;color:white}
+.grid-scroll .unmapped{background:white;color:#6b625a;border:1px dashed #ddd}
+.grid-scroll .unknown{background:repeating-linear-gradient(135deg,#fafafa,#fafafa 4px,#e6e2de 4px,#e6e2de 6px)}
+.grid-scroll .mixed{background:#dedad6;color:#332f2c}
+.skill-grid dialog{width:min(520px,92vw);max-height:75vh;margin:auto;border:1px solid #ddd6cf;border-radius:10px;padding:24px;color:#24211f}
+.skill-grid dialog::backdrop{background:#29252059}
+.skill-grid dialog button{float:right}
+.skill-grid article{border-top:1px solid #ded9d3;margin-top:12px;padding-top:12px}
+@media(max-width:600px){.studio .grid-scroll th:first-child{width:128px}}

@@ -5,8 +5,8 @@ function indexed(workspace){
  const skills=new Map(workspace.skills.map(s=>[s.id,s])),requirements=new Map(),findings=new Map();
  const add=(map,key,value)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(value);};
  for(const c of workspace.cases.filter(c=>!c.archivedAt)){
-  for(const req of c.requirements)for(const [kind,id] of [['role',c.roleId],['business',c.unit]])if(id)add(requirements,JSON.stringify([kind,id,req.skillId]),{c,req});
-  for(const signal of c.signals){const keys=new Set([recommendationKey(signal),...(signal.skillIds||[]).map(id=>'skill:'+id)].filter(Boolean));for(const scope of signal.scopeImpacts||[])for(const key of keys)add(findings,JSON.stringify([scope.kind,scope.id,key]),{c,signal,scope});}
+  for(const req of c.requirements)for(const [kind,id] of [['profile',c.id],['role',c.roleId],['business',c.unit]])if(id)add(requirements,JSON.stringify([kind,id,req.skillId]),{c,req});
+  for(const signal of c.signals){const keys=new Set([recommendationKey(signal),...(signal.skillIds||[]).map(id=>'skill:'+id)].filter(Boolean));for(const scope of signal.scopeImpacts||[])for(const key of keys){add(findings,JSON.stringify([scope.kind,scope.id,key]),{c,signal,scope});if(scope.kind==="role"&&scope.id===c.roleId)add(findings,JSON.stringify(["profile",c.id,key]),{c,signal,scope});}}
  }
  const index={skills,requirements,findings,revision:workspace.revision,cases:workspace.cases,skillsRef:workspace.skills};cache.set(workspace,index);return index;
 }
@@ -17,7 +17,7 @@ export function intelligenceRows(workspace,includeUnmapped=false){
  return [...rows,...proposed.values()];
 }
 export function intelligenceScopes(workspace,kind){
- const cases=workspace.cases.filter(c=>!c.archivedAt),scopes=new Map();for(const c of cases){const id=kind==='role'?c.roleId:c.unit;if(id)scopes.set(id,{id,label:kind==='role'?workspace.roles.find(r=>r.id===id)?.title||id:id});for(const s of c.signals)for(const scope of s.scopeImpacts||[])if(scope.kind===kind)scopes.set(scope.id,{id:scope.id,label:kind==='role'?workspace.roles.find(r=>r.id===scope.id)?.title||scope.id:scope.id});}return [...scopes.values()];
+ const cases=workspace.cases.filter(c=>!c.archivedAt),scopes=new Map();for(const c of cases){if(kind==='profile'){scopes.set(c.id,{id:c.id,label:c.title+' · '+c.unit+' · v'+c.version});continue;}const id=kind==='role'?c.roleId:c.unit;if(id)scopes.set(id,{id,label:kind==='role'?workspace.roles.find(r=>r.id===id)?.title||id:id});for(const s of c.signals)for(const scope of s.scopeImpacts||[])if(scope.kind===kind)scopes.set(scope.id,{id:scope.id,label:kind==='role'?workspace.roles.find(r=>r.id===scope.id)?.title||scope.id:scope.id});}return [...scopes.values()];
 }
 export function intelligenceCell(workspace,row,kind,scopeId,metric){
  const index=indexed(workspace),details=[];
