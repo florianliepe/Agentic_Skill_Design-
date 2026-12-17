@@ -1,4 +1,5 @@
 "use client";
+import Planning from "./workforce-planning";
 import { useState } from "react";
 import {
   columns,
@@ -79,6 +80,7 @@ function Select({
   );
 }
 export default function Workforce() {
+  const [scope, setScope] = useState({ role: "Product Owner", site: "Berlin" });
   const [tab, setTab] = useState("Role benchmark");
   const [data, setData] = useState({
     groups: initial,
@@ -124,7 +126,13 @@ export default function Workforce() {
     <div className="wi">
       <div className="wi-head">
         <div className="wi-tabs">
-          {["Role benchmark", "Strategic fit", "Intake"].map((x) => (
+          {[
+            "Role benchmark",
+            "Strategic fit",
+            "Task intelligence",
+            "Scenario planning",
+            "Intake",
+          ].map((x) => (
             <button key={x} aria-pressed={x === tab} onClick={() => setTab(x)}>
               {x}
             </button>
@@ -223,8 +231,37 @@ export default function Workforce() {
           )}
         </div>
       </div>
-      <div hidden={tab === "Intake"}>
+      <div hidden={!["Task intelligence", "Scenario planning"].includes(tab)}>
+        {data.groups === initial ? (
+          <Planning
+            scope={scope}
+            setScope={setScope}
+            groups={initial}
+            tasks={tab === "Task intelligence"}
+            go={setTab}
+            download={download}
+          />
+        ) : (
+          <div className="wi-box">
+            <h2>Planning requires task data</h2>
+            <p>
+              This file contains role profiles only. Synthetic planning
+              assumptions are kept separate. Clear the import under Intake to
+              use the demo.
+            </p>
+            <button className="secondary" onClick={() => setTab("Intake")}>
+              Open intake
+            </button>
+          </div>
+        )}
+      </div>
+      <div hidden={!["Role benchmark", "Strategic fit"].includes(tab)}>
         <Analysis
+          plan={(g) => {
+            setScope({ role: g.role, site: g.location });
+            setTab("Task intelligence");
+            window.scrollTo(0, 0);
+          }}
           key={generation}
           groups={data.groups}
           source={data.source}
@@ -235,12 +272,14 @@ export default function Workforce() {
   );
 }
 function Analysis({
+  plan,
   groups,
   source,
   strategic,
 }: {
   groups: Group[];
   source: string;
+  plan: (g: Group) => void;
   strategic: boolean;
 }) {
   const start = groups.find((g) => g.role === "Product Owner") || groups[0];
@@ -592,6 +631,14 @@ function Analysis({
                         </small>
                         <strong>{pct(r.scenario)} fit</strong>
                         <small>{pct(r.coverage)} known</small>
+                        {groups === initial && (
+                          <button
+                            className="text-button"
+                            onClick={() => plan(r.profile)}
+                          >
+                            Plan tasks →
+                          </button>
+                        )}
                       </th>
                     ))}
                   </tr>

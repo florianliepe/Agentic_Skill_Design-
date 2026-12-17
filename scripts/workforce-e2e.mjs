@@ -36,15 +36,53 @@ try {
   await click("Explore an example");
   await nav("Workforce intelligence");
   const wi = p.locator(".wi");
-  await wi.locator("table").waitFor();
-  assert.equal(await wi.locator("tbody tr").count(), 20);
-  assert.equal(await wi.locator("thead th").count(), 6);
+  await wi.locator("table:visible").waitFor();
+  assert.equal(await wi.locator("tbody:visible tr").count(), 20);
+  assert.equal(await wi.locator("thead:visible th").count(), 6);
   assert.equal(await p.evaluate(() => window.scrollY), 0);
+  await click("Plan tasks →");
+  assert.equal(await wi.locator(".wp-task").count(), 5);
+  await wi.getByLabel("Units today / month").fill("500");
+  await wi.getByLabel("Units today / month").blur();
+  await click("Compare scenarios →");
+  await p.screenshot({ path: ".local/scenario.png" });
+  const lines = wi.locator("button.wp-row");
+  assert.equal(await lines.count(), 4);
+  const old = await lines.last().innerText();
+  await wi.getByLabel("Free at other sites %").fill("0");
+  assert.notEqual(await lines.last().innerText(), old);
+  await click("Reset assumptions");
+  await lines.nth(1).click();
+  await wi.getByText("Demand growth · task coverage").waitFor();
+  await click("Edit tasks");
+  assert.equal(await wi.getByLabel("Units today / month").inputValue(), "500");
+  await click("Reset this task");
+  await click("Scenario planning");
+  for (const action of ["HTML report", "CSV"]) {
+    const waiting = p.waitForEvent("download");
+    await click(action);
+    const file = await waiting;
+    const raw = await (
+      await import("node:fs/promises")
+    ).readFile(await file.path(), "utf8");
+    assert(
+      raw.includes("AI + cross-staffing") &&
+        raw.includes("Cluster discovery feedback") &&
+        !raw.includes("Weighted share"),
+    );
+  }
+  for (const width of [390, 1280]) {
+    await p.setViewportSize({ width, height: 800 });
+    assert.equal(
+      await p.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+  }
   await click("Strategic fit");
   await click("Scale responsible AI");
   await wi.getByLabel("Assumed gain").selectOption("1");
   await wi.getByLabel("Compare role").selectOption("Developer");
-  assert.equal(await wi.locator("tbody tr").count(), 3);
+  assert.equal(await wi.locator("tbody:visible tr").count(), 3);
   for (const s of ["HTML report", "CSV"]) {
     const d = p.waitForEvent("download");
     await click(s);
@@ -61,23 +99,23 @@ try {
     ["case.csv", reportFile(columns, rows, false, "")],
     ["case.md", markdown(rows)],
   ]) {
-    await wi
-      .locator("input[type=file]")
-      .setInputFiles({
-        name,
-        mimeType: "text/plain",
-        buffer: Buffer.from(text),
-      });
+    await wi.locator("input[type=file]").setInputFiles({
+      name,
+      mimeType: "text/plain",
+      buffer: Buffer.from(text),
+    });
     if (name === "bad.md") {
       await wi.getByRole("alert").waitFor();
       continue;
     }
     await click("Use this dataset");
-    assert.equal(await wi.locator("thead th").count(), 5);
+    assert.equal(await wi.locator("thead:visible th").count(), 5);
+    await click("Scenario planning");
+    await wi.getByText("Planning requires task data").waitFor();
     await click("Intake");
   }
   await click("Clear import and restore demo");
-  assert.equal(await wi.locator("thead th").count(), 6);
+  assert.equal(await wi.locator("thead:visible th").count(), 6);
   for (const width of [390, 1280]) {
     await p.setViewportSize({ width, height: 800 });
     assert.equal(

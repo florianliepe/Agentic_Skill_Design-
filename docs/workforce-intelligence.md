@@ -21,3 +21,13 @@ Fit measures the percentage of known requirement weight meeting the threshold. C
 ## Verification
 
 Run the standard build with NEXT_PUBLIC_SBO_ENABLED=true and the node test suite. With Chrome and the same local playwright-core installation as scripts/reliability-e2e.mjs, run node scripts/workforce-e2e.mjs locally or append --published to check Pages. Only the synthetic example is used.
+
+## Release 2 · Zielmodus
+
+Use the synthetic role comparison to select **Plan tasks**. Check task hours, AI suitability, required skill levels and human review before opening **Scenario planning**. Compare the same role and location under four conditions. Explain how each change affects net work, uncovered hours, FTE and monthly incremental spend. Inspect residual gaps before proposing any action. Export the HTML or CSV snapshot for the workshop.
+
+- Today uses the base workload. Growth applies the cumulative change entered for the selected horizon. Changing the horizon alone does not compound demand.
+- AI redesign subtracts adopted units × time saved per unit and adds validation minutes on adopted units. The last approval stays local and human. Review can outweigh the gross reduction.
+- Cross-staffing starts from the redesigned workload. The algorithm prioritises tasks with fewer eligible sites, then uses task order and donor order. Donors are other sites with the same role. Each site's spare hours are an explicit assumption consumed once per run. Separate home-site simulations must not be added together.
+- The model uses the group's current skill level and the task minimum, independent of Strategic fit assumptions. Unknown ratings cannot supply hours. Residual FTE = uncovered hours / productive hours per FTE. Existing payroll is excluded. External cover is a cost estimate, not proof of available supply.
+- Only demo groups have task inputs. Changes remain local until reload or dataset replacement. CSV repeats scenario totals per task. Aggregate task-specific columns only.
