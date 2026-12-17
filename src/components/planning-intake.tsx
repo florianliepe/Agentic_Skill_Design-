@@ -1,4 +1,5 @@
 "use client";
+import Conversation, { type Profile } from "./workforce-conversation";
 import { VoiceAnswer } from "./voice-answer";
 import { useState, useRef } from "react";
 export type Interview = {
@@ -30,6 +31,7 @@ const fields: [keyof Interview, string, string, number, number][] = [
   ["minutes", "How long does each unit take today?", "minutes / unit", 1, 1440],
 ];
 type Props = {
+  profile: Profile;
   voiceToken?: string;
   scope: string;
   task: string;
@@ -38,6 +40,7 @@ type Props = {
   download: (name: string, body: string) => void;
 };
 export default function InterviewForm({
+  profile,
   voiceToken,
   scope,
   task,
@@ -49,11 +52,13 @@ export default function InterviewForm({
     [notes, note] = useState(""),
     [review, show] = useState(false),
     [confirmed, confirm] = useState(false);
+  const [chat, toggle] = useState(false);
   const [locked, lock] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const [base, B] = useState(baseline);
   const stale = fields.some(([k]) => base[k] !== baseline[k]);
   function start() {
+    toggle(false);
     set(baseline);
     B(baseline);
     show(false);
@@ -92,6 +97,21 @@ export default function InterviewForm({
         Guided intake
       </button>
     );
+  if (chat && voiceToken)
+    return (
+      <Conversation
+        token={voiceToken}
+        profile={profile}
+        baseline={baseline}
+        fields={fields}
+        apply={apply}
+        download={download}
+        close={() => {
+          toggle(false);
+          set(null);
+        }}
+      />
+    );
   return (
     <section className="wi-box wp-interview">
       <div className="wi-head">
@@ -102,6 +122,23 @@ export default function InterviewForm({
               ? "Review interview"
               : "Planning interview"}
         </h2>
+        {voiceToken && !review && (
+          <button
+            type="button"
+            className="secondary"
+            disabled={locked}
+            onClick={() => {
+              if (
+                window.confirm(
+                  "Start a new conversation? This replaces any unsubmitted form answers.",
+                )
+              )
+                toggle(true);
+            }}
+          >
+            Interview agent
+          </button>
+        )}
         <button
           className="text-button"
           onClick={() => {

@@ -278,6 +278,14 @@ export default function Planning({
           </div>
         )}
         <InterviewForm
+          profile={{
+            role,
+            site,
+            area: group.area,
+            horizon: settings.horizon,
+            items,
+            selected,
+          }}
           voiceToken={voiceToken}
           key={key + selected + settings.horizon}
           scope={key + " · " + settings.horizon + " months"}

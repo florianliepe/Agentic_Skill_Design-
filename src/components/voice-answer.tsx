@@ -6,6 +6,10 @@ import type { Interview } from "./planning-intake";
 
 type Field = keyof Interview;
 type Props = {
+  conversation?: {
+    lang: string;
+    send: (audio: string, signal: AbortSignal) => Promise<void>;
+  };
   token: string;
   questions: [Field, string, string, number, number][];
   onUse: (field: Field, value: number) => void;
@@ -52,7 +56,13 @@ async function wav(blob: Blob) {
     data += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(data);
 }
-export function VoiceAnswer({ token, questions, onUse, lock }: Props) {
+export function VoiceAnswer({
+  token,
+  questions,
+  onUse,
+  lock,
+  conversation,
+}: Props) {
   const [field, choose] = useState<Field>("fte"),
     [lang, language] = useState("de");
   const [state, set] = useState<
@@ -176,6 +186,11 @@ export function VoiceAnswer({ token, questions, onUse, lock }: Props) {
       const audio = await wav(file.current);
       if (id !== version.current) return;
       file.current = null;
+      if (conversation) {
+        await conversation.send(audio, controller.signal);
+        if (id === version.current) discard();
+        return;
+      }
       const url = new URL(personalApiUrl);
       if (
         url.origin !== "https://eraneos-agentic-platform.azurewebsites.net" ||
@@ -230,44 +245,51 @@ export function VoiceAnswer({ token, questions, onUse, lock }: Props) {
     <div className="voice-panel">
       <div className="wi-head">
         <strong>Voice answer</strong>
-        <small>Optional · one number · 10 seconds maximum</small>
+        <small>
+          Optional · {conversation ? "multiple values" : "one number"} · 10
+          seconds maximum
+        </small>
       </div>
       <p>
         Only send aggregate figures. Audio goes to n8n and the Eraneos gateway
         when you select Transcribe. You can discard before sending.
       </p>
       <div className="voice-controls">
-        <label>
-          Speech language
-          <select
-            disabled={state !== "ready"}
-            value={lang}
-            onChange={(e) => {
-              language(e.target.value);
-              tell("");
-            }}
-          >
-            <option value="de">Deutsch</option>
-            <option value="en">English</option>
-          </select>
-        </label>
-        <label>
-          Question
-          <select
-            disabled={state !== "ready"}
-            value={field}
-            onChange={(e) => {
-              choose(e.target.value as Field);
-              tell("");
-            }}
-          >
-            {questions.map(([k, q]) => (
-              <option key={k} value={k}>
-                {lang === "de" ? german[k] : q}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!conversation && (
+          <>
+            <label>
+              Speech language
+              <select
+                disabled={state !== "ready"}
+                value={lang}
+                onChange={(e) => {
+                  language(e.target.value);
+                  tell("");
+                }}
+              >
+                <option value="de">Deutsch</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+            <label>
+              Question
+              <select
+                disabled={state !== "ready"}
+                value={field}
+                onChange={(e) => {
+                  choose(e.target.value as Field);
+                  tell("");
+                }}
+              >
+                {questions.map(([k, q]) => (
+                  <option key={k} value={k}>
+                    {lang === "de" ? german[k] : q}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
         {state === "ready" && (
           <button type="button" className="primary" onClick={start}>
             Start recording
@@ -287,7 +309,7 @@ export function VoiceAnswer({ token, questions, onUse, lock }: Props) {
         )}
         {state === "recorded" && (
           <button type="button" className="primary" onClick={send}>
-            Transcribe
+            {conversation ? "Transcribe and analyse" : "Transcribe"}
           </button>
         )}
         {state !== "ready" && (

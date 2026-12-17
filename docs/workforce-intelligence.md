@@ -74,3 +74,17 @@ Zielmodus — Capture one numeric answer at a time in German or English for a si
 The browser converts the clip to mono 16 kHz PCM in memory. A dedicated n8n webhook verifies the active Studio session against the sign-in table. It sends the recording, language and expected unit to the configured Eraneos gateway. No role, notes, session or workspace payload is included in the model prompt. The workflow has no case write path, disables execution payload retention and requests gateway message redaction and no caching. Infrastructure logging and downstream retention require verification by the gateway operator. Avoid personal information. Discarding after dispatch cannot retract an already transmitted request.
 
 Build the workflow using voiceWorkflow() in scripts/build-sbo-voice.mjs and supply the existing authentication table and gateway credential bindings at deployment only. Test a new backend with synthetic audio and isolated session fixtures before enabling it. Check HTTP 401 without a session and HTTP 422 for invalid clips. The standard demo browser test checks that no voice panel appears.
+
+## Release 5 — Conversational workforce interview
+
+Zielmodus — Capture multiple workforce assumptions in a single answer, ask for missing or ambiguous figures, review every proposal and export a traceable Markdown profile. Keep the public demo free of microphone and interview controls.
+
+1. Sign in, choose the planning role and task, then open Workforce intelligence → Scenario planning → Guided intake → Interview agent.
+2. Select Deutsch or English. Type a short answer or record up to ten seconds. Only Transcribe and analyse submits the clip. Try “Wir bearbeiten 500 Fälle pro Monat, jeweils 15 Minuten pro Fall.”
+3. Inspect the quoted evidence for each number. Accept or skip each proposal. Correct a previous answer with “Korrektur, 550 Fälle pro Monat.” Replace value changes only the draft. Answer clarification questions with explicit numbers and units. Review is blocked while ambiguous fields remain.
+4. Add aggregate sources and outstanding questions locally. Review profile compares six measures with the original plan. Confirm and apply updates the simulation only. Changed planning inputs require restarting the interview. Download workforce profile exports an English Markdown draft or confirmed snapshot. Keep the file before closing.
+5. The profile inherits role, site, business area, horizon, tasks and minimum skills from the synthetic planning context. Only the selected task receives volume and duration changes. Unanswered fields retain baseline values and appear as open questions. Capacity checks concern the selected task alone.
+
+Build the separate authenticated workflow with voiceWorkflow(true). Bind the existing authentication table and Eraneos credential at deployment. The model receives the latest aggregate answer, language, focus and accepted numeric values. It extracts candidates and nominates a missing field. Server checks restrict evidence, values, units and questions. Audio transcription can be wrong. Always check against the speaker's intended meaning.
+
+The last 30 turns stay in component memory. No transcript is included in Markdown. Source notes and open questions are exported verbatim and never sent to the model. The same gateway retention caveats as for guided voice apply. No personal data. Verify unauthenticated rejection, malformed audio rejection, bilingual synthetic clips, multiple fields, corrections, draft and confirmed downloads, and public demo isolation before release.
