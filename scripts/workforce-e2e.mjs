@@ -107,6 +107,7 @@ try {
     );
   }
   await click("Guided intake");
+  assert.equal(await p.locator(".voice-panel").count(), 0);
   await wi.locator("input[name=fte]").fill("8,5");
   await wi.locator("input[name=volume]").fill("550");
   await click("Review inputs");

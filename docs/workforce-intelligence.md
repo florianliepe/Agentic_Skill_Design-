@@ -61,3 +61,16 @@ Strategic fit is a weighted mean of workshop ratings for internal expertise, fle
 **Pilot checks** — Exercise German and English decimal separators, ambiguous weekly vs monthly volumes, ranges, conflicting numbers, corrections, denied microphone access and discarded recordings. Require no automatic writes, explicit verification of every numeric value and a functioning keyboard path. Compare time and correction rates against the text baseline before rollout.
 
 Browser references: [Speech recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) and [microphone permissions](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
+
+## Release 4 · Guided voice answers
+
+Zielmodus — Capture one numeric answer at a time in German or English for a signed-in planning interview. Keep the public example keyboard-only. Validate the session, question, unit and range before returning a proposal. Require both a field review and confirmation of the interview.
+
+1. Open Workforce intelligence in an authenticated workspace. Use a synthetic planning profile. Select Task intelligence and choose the activity. Open Guided intake.
+2. Select Deutsch or English and a question. Give a short precise number, optionally with its requested unit. Start recording, then stop within ten seconds. Discard before upload if needed. Only Transcribe sends audio.
+3. Check the original transcript and suggested number, then select Use in draft or Discard. Correct the draft using the keyboard. Review inputs shows old and new values. Confirm and apply updates the local simulation only.
+4. Monthly productive hours are per FTE. Demand change is cumulative. AI adoption is a percentage. Use monthly volume and minutes per unit. FTE accepts up to two decimals. Other fields require integers. Type corrections, ranges or alternate units manually after resolving them.
+
+The browser converts the clip to mono 16 kHz PCM in memory. A dedicated n8n webhook verifies the active Studio session against the sign-in table. It sends the recording, language and expected unit to the configured Eraneos gateway. No role, notes, session or workspace payload is included in the model prompt. The workflow has no case write path, disables execution payload retention and requests gateway message redaction and no caching. Infrastructure logging and downstream retention require verification by the gateway operator. Avoid personal information. Discarding after dispatch cannot retract an already transmitted request.
+
+Build the workflow using voiceWorkflow() in scripts/build-sbo-voice.mjs and supply the existing authentication table and gateway credential bindings at deployment only. Test a new backend with synthetic audio and isolated session fixtures before enabling it. Check HTTP 401 without a session and HTTP 422 for invalid clips. The standard demo browser test checks that no voice panel appears.

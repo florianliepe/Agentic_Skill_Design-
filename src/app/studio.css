@@ -245,3 +245,9 @@
 @media(max-width:1400px){.wp .wp-scope{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:950px){.wp .wp-scope,.wi-questions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.wi-questions{grid-template-columns:1fr}}
+
+.voice-panel{border-left:3px solid #ff6428;background:#fff;padding:14px;margin:12px 0}
+.voice-controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.voice-controls label:nth-child(2){flex:1 1 270px;min-width:0}
+.voice-panel [role=status]:not(:empty){margin-top:10px;font-weight:600}
+.voice-panel .callout button{margin-left:10px}

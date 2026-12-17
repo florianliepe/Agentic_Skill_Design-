@@ -12,6 +12,7 @@ const eur = (x: number) =>
   (x < 0 ? "−" : "") + "€" + n(Math.round(Math.abs(x)));
 const fmt = (x: number) => Math.round(x * 100) / 100;
 type Props = {
+  voiceToken?: string;
   options: boolean;
   scope: { role: string; site: string };
   setScope: (v: { role: string; site: string }) => void;
@@ -60,6 +61,7 @@ function NumberBox({
   );
 }
 export default function Planning({
+  voiceToken,
   options,
   scope,
   setScope,
@@ -276,6 +278,7 @@ export default function Planning({
           </div>
         )}
         <InterviewForm
+          voiceToken={voiceToken}
           key={key + selected + settings.horizon}
           scope={key + " · " + settings.horizon + " months"}
           task={item.name}

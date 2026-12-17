@@ -79,7 +79,7 @@ function Select({
     </label>
   );
 }
-export default function Workforce() {
+export default function Workforce({ voiceToken }: { voiceToken?: string }) {
   const [scope, setScope] = useState({ role: "Product Owner", site: "Berlin" });
   const [tab, setTab] = useState("Role benchmark");
   const [data, setData] = useState({
@@ -243,6 +243,15 @@ export default function Workforce() {
       >
         {data.groups === initial ? (
           <Planning
+            voiceToken={
+              [
+                "Task intelligence",
+                "Scenario planning",
+                "Workforce options",
+              ].includes(tab)
+                ? voiceToken
+                : undefined
+            }
             options={tab === "Workforce options"}
             scope={scope}
             setScope={setScope}

@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { VoiceAnswer } from "./voice-answer";
+import { useState, useRef } from "react";
 export type Interview = {
   fte: number;
   hours: number;
@@ -29,6 +30,7 @@ const fields: [keyof Interview, string, string, number, number][] = [
   ["minutes", "How long does each unit take today?", "minutes / unit", 1, 1440],
 ];
 type Props = {
+  voiceToken?: string;
   scope: string;
   task: string;
   baseline: Interview;
@@ -36,6 +38,7 @@ type Props = {
   download: (name: string, body: string) => void;
 };
 export default function InterviewForm({
+  voiceToken,
   scope,
   task,
   baseline,
@@ -46,6 +49,8 @@ export default function InterviewForm({
     [notes, note] = useState(""),
     [review, show] = useState(false),
     [confirmed, confirm] = useState(false);
+  const [locked, lock] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const [base, B] = useState(baseline);
   const stale = fields.some(([k]) => base[k] !== baseline[k]);
   function start() {
@@ -117,8 +122,10 @@ export default function InterviewForm({
       </p>
       {!review ? (
         <form
+          ref={form}
           onSubmit={(e) => {
             e.preventDefault();
+            if (locked) return;
             const fd = new FormData(e.currentTarget);
             set(
               Object.fromEntries(
@@ -131,6 +138,18 @@ export default function InterviewForm({
             show(true);
           }}
         >
+          {voiceToken && (
+            <VoiceAnswer
+              questions={fields}
+              token={voiceToken}
+              lock={lock}
+              onUse={(field, value) => {
+                const input = form.current?.elements.namedItem(field);
+                if (input instanceof HTMLInputElement)
+                  input.value = String(value);
+              }}
+            />
+          )}
           <div className="wi-questions">
             {fields.map(([k, q, u, min, max]) => (
               <label key={k}>
@@ -167,7 +186,7 @@ export default function InterviewForm({
               placeholder="Use aggregate information only. Avoid names and employee records."
             />
           </label>
-          <button className="primary" type="submit">
+          <button className="primary" type="submit" disabled={locked}>
             Review inputs
           </button>
         </form>
