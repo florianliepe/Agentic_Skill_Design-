@@ -1,4 +1,6 @@
 "use client";
+import InterviewForm from "./planning-intake";
+import Options from "./workforce-options";
 import { useState } from "react";
 import { scenarios, defaults, type Settings } from "@/lib/workforce-planner";
 import { tasksFor, type WorkGroup, type WorkItem } from "@/lib/workforce-tasks";
@@ -10,6 +12,7 @@ const eur = (x: number) =>
   (x < 0 ? "−" : "") + "€" + n(Math.round(Math.abs(x)));
 const fmt = (x: number) => Math.round(x * 100) / 100;
 type Props = {
+  options: boolean;
   scope: { role: string; site: string };
   setScope: (v: { role: string; site: string }) => void;
   groups: WorkGroup[];
@@ -57,6 +60,7 @@ function NumberBox({
   );
 }
 export default function Planning({
+  options,
   scope,
   setScope,
   groups,
@@ -67,11 +71,13 @@ export default function Planning({
   const { role, site } = scope;
   const [settings, S] = useState(defaults),
     [changes, T] = useState<Record<string, WorkItem[]>>({});
-  const [picked, pick] = useState(3),
+  const [picked, pick] = useState(1),
     [selected, select] = useState(0);
-  const group = groups.find((g) => g.role === role && g.location === site)!;
+  const [rosters, setRosters] = useState<Record<string, number>>({});
+  const original = groups.find((g) => g.role === role && g.location === site)!;
   const key = role + "/" + site;
-  const items = changes[key] || tasksFor(group);
+  const group = { ...original, fte: rosters[key] ?? original.fte };
+  const items = changes[key] || tasksFor(original);
   const list = scenarios(group, groups, items, settings);
   const plan = list[picked],
     redesign = list[2],
@@ -255,238 +261,295 @@ export default function Planning({
           </strong>
           <small>{group.area} · aggregate capacity</small>
         </div>
-        <div className="actions">
-          <button className="secondary" onClick={() => exportPlan(true)}>
-            HTML report
+        {options ? (
+          <button className="secondary" onClick={() => go("Scenario planning")}>
+            View scenarios
           </button>
-          <button className="secondary" onClick={() => exportPlan(false)}>
-            CSV
-          </button>
-        </div>
-      </div>
-      <div className="wi-box">
-        <div className="wi-head">
-          <h2>{tasks ? "Task intelligence" : "Workforce scenarios"}</h2>
-          <button
-            className="primary"
-            onClick={() =>
-              go(tasks ? "Scenario planning" : "Task intelligence")
-            }
-          >
-            {tasks ? "Compare scenarios →" : "Edit tasks"}
-          </button>
-        </div>
-        {tasks ? (
-          <>
-            <p>
-              Monthly workload at month {settings.horizon} · select a task to
-              change its assumptions. The final decision stays local.
-            </p>
-            <div className="wp-tasks">
-              <div>
-                <div className="wp-legend">
-                  <span>After redesign</span>
-                  <span>Review</span>
-                  <span>Net hours released</span>
-                </div>
-                {redesign.rows.map((r, i) => {
-                  const scale =
-                    100 /
-                    Math.max(
-                      1,
-                      ...redesign.rows.map((t) => Math.max(t.raw, t.need)),
-                    );
-                  return (
-                    <button
-                      key={i}
-                      className="wp-task"
-                      aria-pressed={selected === i}
-                      onClick={() => select(i)}
-                    >
-                      <span>
-                        <b>0{i + 1}</b> {r.t.name}
-                      </span>
-                      <strong>
-                        {n(r.raw)} → {n(r.need)} h
-                      </strong>
-                      <div className="wp-bar">
-                        <i style={{ width: scale * (r.raw - r.gross) + "%" }} />
-                        <i style={{ width: scale * r.review + "%" }} />
-                        <i
-                          style={{
-                            width: scale * Math.max(0, r.raw - r.need) + "%",
-                          }}
-                        />
-                      </div>
-                      <small>
-                        {r.t.skill} · {r.current ?? "Unknown"} / {r.t.level}{" "}
-                        required
-                      </small>
-                      <small>{!r.qualified ? "Skill gap" : r.t.control}</small>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="wp-editor" key={key + selected}>
-                <span className="small-label">
-                  TASK 0{selected + 1} · {item.control}
-                </span>
-                <h3>{item.name}</h3>
-                <div className="wp-inputs">
-                  {(
-                    [
-                      ["volume", "Units today / month", 0, 100000],
-                      ["minutes", "Minutes / unit", 1, 1440],
-                      ["potential", "AI time reduction %", 0, 100],
-                      ["review", "Review min / AI unit", 0, 1440],
-                    ] as const
-                  ).map(([field, label, min, limit]) =>
-                    selected === 4 &&
-                    (field === "potential" || field === "review") ? null : (
-                      <label key={field}>
-                        {label}
-                        <NumberBox
-                          value={item[field]}
-                          label={label}
-                          min={min}
-                          max={limit}
-                          set={(v) => patch({ [field]: v })}
-                        />
-                      </label>
-                    ),
-                  )}
-                  <label>
-                    Required skill
-                    <select
-                      value={item.skill}
-                      onChange={(e) => patch({ skill: e.target.value })}
-                    >
-                      {group.skills.map((s) => (
-                        <option key={s.skill}>{s.skill}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Minimum level
-                    <select
-                      value={item.level}
-                      onChange={(e) => patch({ level: +e.target.value })}
-                    >
-                      {[1, 2, 3, 4].map((v) => (
-                        <option key={v}>{v}</option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                {selected !== 4 && (
-                  <label>
-                    Cross-staffing
-                    <select
-                      value={Number(item.transferable)}
-                      onChange={(e) =>
-                        patch({ transferable: !!+e.target.value })
-                      }
-                    >
-                      <option value={1}>Eligible</option>
-                      <option value={0}>Local only</option>
-                    </select>
-                  </label>
-                )}
-                <p>
-                  {n(redesign.rows[selected].gross)} h gross reduction −{" "}
-                  {n(redesign.rows[selected].review)} h review ={" "}
-                  <strong>
-                    {n(
-                      redesign.rows[selected].raw -
-                        redesign.rows[selected].need,
-                    )}{" "}
-                    h net
-                  </strong>
-                </p>
-                <button
-                  className="text-button"
-                  onClick={() => patch(tasksFor(group)[selected])}
-                >
-                  Reset this task
-                </button>
-              </div>
-            </div>
-          </>
         ) : (
-          <>
-            <p>
-              Monthly run rate at month {settings.horizon} versus today. Select
-              a row to inspect the remaining work.
-            </p>
-            <div className="wp-legend">
-              <span>Home team</span>
-              <span>Other sites</span>
-              <span>Uncovered demand</span>
-            </div>
-            <div className="wp-compare">
-              <div className="wp-row wp-label">
-                <span>Scenario</span>
-                <span>Hours by source</span>
-                <span>Need</span>
-                <span>Gap</span>
-                <span>Gap FTE</span>
-                <span>Cost / mo</span>
-              </div>
-              {list.map((x, i) => (
-                <button
-                  key={x.name}
-                  className="wp-row"
-                  aria-pressed={picked === i}
-                  onClick={() => pick(i)}
-                >
-                  <strong>{x.name}</strong>
-                  <div className="wp-bar">
-                    {[x.local, x.moved, x.gap].map((v, j) => (
-                      <i key={j} style={{ width: (100 * v) / max + "%" }} />
-                    ))}
-                  </div>
-                  <span>{n(x.need)} h</span>
-                  <span>{n(x.gap)} h</span>
-                  <b>{n(x.fte)}</b>
-                  <span>{eur(x.cost)}</span>
-                </button>
-              ))}
-            </div>
-            <div className="wp-outcome">
-              <div>
-                AI net release
-                <strong>{n(growth.need - redesign.need)} h</strong>
-                <small>{n(redesign.review)} h review included</small>
-              </div>
-              <div>
-                Internal cover<strong>{n(shared.moved)} h</strong>
-                <small>
-                  {shared.pools
-                    .map(
-                      (d) =>
-                        d.p.location +
-                        " " +
-                        n(d.used) +
-                        " / " +
-                        n(d.free) +
-                        " h",
-                    )
-                    .join(" · ")}
-                </small>
-              </div>
-              <div>
-                Remaining gap<strong>{n(shared.fte)} FTE</strong>
-                <small>{n(shared.skillGap)} h require additional skills</small>
-              </div>
-              <div>
-                Cost change vs growth
-                <strong>{eur(shared.cost - growth.cost)}</strong>
-                <small>AI + cross-staffing per month</small>
-              </div>
-            </div>
-          </>
+          <div className="actions">
+            <button className="secondary" onClick={() => exportPlan(true)}>
+              HTML report
+            </button>
+            <button className="secondary" onClick={() => exportPlan(false)}>
+              CSV
+            </button>
+          </div>
         )}
+        <InterviewForm
+          key={key + selected + settings.horizon}
+          scope={key + " · " + settings.horizon + " months"}
+          task={item.name}
+          baseline={{
+            fte: group.fte,
+            hours: settings.hours,
+            growth: settings.growth,
+            adoption: settings.adoption,
+            volume: item.volume,
+            minutes: item.minutes,
+          }}
+          download={download}
+          apply={(v) => {
+            setRosters({ ...rosters, [key]: v.fte });
+            patch({ volume: v.volume, minutes: v.minutes });
+            S({
+              ...settings,
+              hours: v.hours,
+              growth: v.growth,
+              adoption: v.adoption,
+            });
+          }}
+        />
       </div>
+      <div hidden={!options}>
+        <Options
+          group={group}
+          groups={groups}
+          settings={settings}
+          items={items}
+          base={picked}
+          pick={pick}
+          download={download}
+        />
+      </div>
+      {!options && (
+        <div className="wi-box">
+          <div className="wi-head">
+            <h2>{tasks ? "Task intelligence" : "Workforce scenarios"}</h2>
+            {!tasks && (
+              <button
+                className="secondary"
+                onClick={() => go("Workforce options")}
+              >
+                Compare measures →
+              </button>
+            )}
+            <button
+              className="primary"
+              onClick={() =>
+                go(tasks ? "Scenario planning" : "Task intelligence")
+              }
+            >
+              {tasks ? "Compare scenarios →" : "Edit tasks"}
+            </button>
+          </div>
+          {tasks ? (
+            <>
+              <p>
+                Monthly workload at month {settings.horizon} · select a task to
+                change its assumptions. The final decision stays local.
+              </p>
+              <div className="wp-tasks">
+                <div>
+                  <div className="wp-legend">
+                    <span>After redesign</span>
+                    <span>Review</span>
+                    <span>Net hours released</span>
+                  </div>
+                  {redesign.rows.map((r, i) => {
+                    const scale =
+                      100 /
+                      Math.max(
+                        1,
+                        ...redesign.rows.map((t) => Math.max(t.raw, t.need)),
+                      );
+                    return (
+                      <button
+                        key={i}
+                        className="wp-task"
+                        aria-pressed={selected === i}
+                        onClick={() => select(i)}
+                      >
+                        <span>
+                          <b>0{i + 1}</b> {r.t.name}
+                        </span>
+                        <strong>
+                          {n(r.raw)} → {n(r.need)} h
+                        </strong>
+                        <div className="wp-bar">
+                          <i
+                            style={{ width: scale * (r.raw - r.gross) + "%" }}
+                          />
+                          <i style={{ width: scale * r.review + "%" }} />
+                          <i
+                            style={{
+                              width: scale * Math.max(0, r.raw - r.need) + "%",
+                            }}
+                          />
+                        </div>
+                        <small>
+                          {r.t.skill} · {r.current ?? "Unknown"} / {r.t.level}{" "}
+                          required
+                        </small>
+                        <small>
+                          {!r.qualified ? "Skill gap" : r.t.control}
+                        </small>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="wp-editor" key={key + selected}>
+                  <span className="small-label">
+                    TASK 0{selected + 1} · {item.control}
+                  </span>
+                  <h3>{item.name}</h3>
+                  <div className="wp-inputs">
+                    {(
+                      [
+                        ["volume", "Units today / month", 0, 100000],
+                        ["minutes", "Minutes / unit", 1, 1440],
+                        ["potential", "AI time reduction %", 0, 100],
+                        ["review", "Review min / AI unit", 0, 1440],
+                      ] as const
+                    ).map(([field, label, min, limit]) =>
+                      selected === 4 &&
+                      (field === "potential" || field === "review") ? null : (
+                        <label key={field}>
+                          {label}
+                          <NumberBox
+                            value={item[field]}
+                            label={label}
+                            min={min}
+                            max={limit}
+                            set={(v) => patch({ [field]: v })}
+                          />
+                        </label>
+                      ),
+                    )}
+                    <label>
+                      Required skill
+                      <select
+                        value={item.skill}
+                        onChange={(e) => patch({ skill: e.target.value })}
+                      >
+                        {group.skills.map((s) => (
+                          <option key={s.skill}>{s.skill}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Minimum level
+                      <select
+                        value={item.level}
+                        onChange={(e) => patch({ level: +e.target.value })}
+                      >
+                        {[1, 2, 3, 4].map((v) => (
+                          <option key={v}>{v}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  {selected !== 4 && (
+                    <label>
+                      Cross-staffing
+                      <select
+                        value={Number(item.transferable)}
+                        onChange={(e) =>
+                          patch({ transferable: !!+e.target.value })
+                        }
+                      >
+                        <option value={1}>Eligible</option>
+                        <option value={0}>Local only</option>
+                      </select>
+                    </label>
+                  )}
+                  <p>
+                    {n(redesign.rows[selected].gross)} h gross reduction −{" "}
+                    {n(redesign.rows[selected].review)} h review ={" "}
+                    <strong>
+                      {n(
+                        redesign.rows[selected].raw -
+                          redesign.rows[selected].need,
+                      )}{" "}
+                      h net
+                    </strong>
+                  </p>
+                  <button
+                    className="text-button"
+                    onClick={() => patch(tasksFor(original)[selected])}
+                  >
+                    Reset this task
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>
+                Monthly run rate at month {settings.horizon} versus today.
+                Select a row to inspect the remaining work.
+              </p>
+              <div className="wp-legend">
+                <span>Home team</span>
+                <span>Other sites</span>
+                <span>Uncovered demand</span>
+              </div>
+              <div className="wp-compare">
+                <div className="wp-row wp-label">
+                  <span>Scenario</span>
+                  <span>Hours by source</span>
+                  <span>Need</span>
+                  <span>Gap</span>
+                  <span>Gap FTE</span>
+                  <span>Cost / mo</span>
+                </div>
+                {list.map((x, i) => (
+                  <button
+                    key={x.name}
+                    className="wp-row"
+                    aria-pressed={picked === i}
+                    onClick={() => pick(i)}
+                  >
+                    <strong>{x.name}</strong>
+                    <div className="wp-bar">
+                      {[x.local, x.moved, x.gap].map((v, j) => (
+                        <i key={j} style={{ width: (100 * v) / max + "%" }} />
+                      ))}
+                    </div>
+                    <span>{n(x.need)} h</span>
+                    <span>{n(x.gap)} h</span>
+                    <b>{n(x.fte)}</b>
+                    <span>{eur(x.cost)}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="wp-outcome">
+                <div>
+                  AI net release
+                  <strong>{n(growth.need - redesign.need)} h</strong>
+                  <small>{n(redesign.review)} h review included</small>
+                </div>
+                <div>
+                  Internal cover<strong>{n(shared.moved)} h</strong>
+                  <small>
+                    {shared.pools
+                      .map(
+                        (d) =>
+                          d.p.location +
+                          " " +
+                          n(d.used) +
+                          " / " +
+                          n(d.free) +
+                          " h",
+                      )
+                      .join(" · ")}
+                  </small>
+                </div>
+                <div>
+                  Remaining gap<strong>{n(shared.fte)} FTE</strong>
+                  <small>
+                    {n(shared.skillGap)} h require additional skills
+                  </small>
+                </div>
+                <div>
+                  Cost change vs growth
+                  <strong>{eur(shared.cost - growth.cost)}</strong>
+                  <small>AI + cross-staffing per month</small>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
       <div className="wi-box">
         <div className="wi-head">
           <h2>Scenario assumptions</h2>
@@ -527,7 +590,7 @@ export default function Planning({
           </p>
         </details>
       </div>
-      {!tasks && (
+      {!tasks && !options && (
         <div className="wi-box">
           <h2>{plan.name} · task coverage</h2>
           <p>

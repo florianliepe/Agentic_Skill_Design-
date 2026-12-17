@@ -131,6 +131,7 @@ export default function Workforce() {
             "Strategic fit",
             "Task intelligence",
             "Scenario planning",
+            "Workforce options",
             "Intake",
           ].map((x) => (
             <button key={x} aria-pressed={x === tab} onClick={() => setTab(x)}>
@@ -231,9 +232,18 @@ export default function Workforce() {
           )}
         </div>
       </div>
-      <div hidden={!["Task intelligence", "Scenario planning"].includes(tab)}>
+      <div
+        hidden={
+          ![
+            "Task intelligence",
+            "Scenario planning",
+            "Workforce options",
+          ].includes(tab)
+        }
+      >
         {data.groups === initial ? (
           <Planning
+            options={tab === "Workforce options"}
             scope={scope}
             setScope={setScope}
             groups={initial}

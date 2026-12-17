@@ -31,3 +31,33 @@ Use the synthetic role comparison to select **Plan tasks**. Check task hours, AI
 - Cross-staffing starts from the redesigned workload. The algorithm prioritises tasks with fewer eligible sites, then uses task order and donor order. Donors are other sites with the same role. Each site's spare hours are an explicit assumption consumed once per run. Separate home-site simulations must not be added together.
 - The model uses the group's current skill level and the task minimum, independent of Strategic fit assumptions. Unknown ratings cannot supply hours. Residual FTE = uncovered hours / productive hours per FTE. Existing payroll is excluded. External cover is a cost estimate, not proof of available supply.
 - Only demo groups have task inputs. Changes remain local until reload or dataset replacement. CSV repeats scenario totals per task. Aggregate task-specific columns only.
+
+## Release 3 · Zielmodus
+
+Support an HR business partner and strategy consultant in selecting a response to a workforce gap. Compare five standalone responses and a user-defined mix under identical demand and risk assumptions. Show cost over 12, 24 or 60 months, implementation delay, strategic fit and residual hours. Retain the source scenario. Require review of interview inputs. Keep production employee records and audio out of the demo.
+
+### Workshop sequence
+
+1. Open a role and location via Plan tasks. Choose a task before opening Guided intake. Capture FTE, productive hours, cumulative growth, adoption, units and minutes. Enter evidence and open questions without employee details. Review old and proposed values. Confirm, then download the Markdown record before changing scope.
+2. Select a starting scenario, then open Workforce options. The default is Demand growth. The options model applies a separate illustrative 8% capacity risk from month one. Set risk to zero to match the original scenario directly.
+3. Select each measure name to adjust its budget, lead time and ratings. Use the checkboxes to construct a mix. Compare both cost and the remaining work before external cover. Export HTML or CSV. Revisit assumptions with the business owner before making a decision.
+
+### Calculation and limitations
+
+Treat each scenario as a constant monthly run rate throughout the horizon. This is a sensitivity test. There is no ramp, discounting or statistical forecast. Setup is incurred immediately. Benefits and recurring costs begin after each option's lead time. Until the last selected launch, external cover counts as bridging. After that it counts as residual cover. Existing payroll is excluded. No capacity benefit applies within the horizon when launch is later. Monthly rates and setup budgets must be adjusted independently of FTE.
+
+Build deploys newly qualified people from a separate internal pool. Buy supplies qualified hires. Their combined contribution cannot exceed the gap. Borrow uses remaining eligible cross-site hours at the existing transfer rate. Bot reruns eligible tasks including validation. Previously modelled AI and transfers are charged once. Retain protects a share of the assumed capacity loss. No individual attrition scores are used.
+
+Strategic fit is a weighted mean of workshop ratings for internal expertise, flexibility and continuity, scaled from 1–5 to 20–100%. The mix averages selected ratings equally before applying priorities. It is separate from the skill threshold metric in Strategic fit. No option is automatically approved.
+
+### Voice capture roadmap
+
+**Now** — Test the questions in two facilitated workshops using text. Track clarification rounds, time to confirmed input, unit corrections and unsupported answers. Clarify whether the participant means headcount, FTE, hours per person or aggregate hours. Keep input separate from the confirmed model.
+
+**Next pilot** — Add optional push-to-talk per question once interview fields and the transcription route are agreed. Start with role scope and qualitative evidence, then enable FTE, task volume, minutes and planning assumptions. Display recording status, stop, discard and keyboard alternatives. Use an approved transcription processor or verified on-device recognition. Avoid silent fallback to a remote service. Do not retain raw audio by default.
+
+**Workflow** — Authenticated intake endpoint → transcription → proposal extraction → deterministic validation → old/new review → explicit confirmation → scenario recalculation and optional Markdown export. A proposal should carry field, value, unit, period, role, location, original snippet and unresolved questions. Do not allow the transcription workflow to write directly to cases. Reconfirm after scope changes.
+
+**Pilot checks** — Exercise German and English decimal separators, ambiguous weekly vs monthly volumes, ranges, conflicting numbers, corrections, denied microphone access and discarded recordings. Require no automatic writes, explicit verification of every numeric value and a functioning keyboard path. Compare time and correction rates against the text baseline before rollout.
+
+Browser references: [Speech recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) and [microphone permissions](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).

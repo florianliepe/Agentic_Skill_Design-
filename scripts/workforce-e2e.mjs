@@ -78,6 +78,56 @@ try {
       width,
     );
   }
+  await click("Workforce options");
+  await wi.locator(".wo-grid").waitFor();
+  await p.screenshot({ path: ".local/options.png" });
+  const combo = wi.locator(".wo-combo");
+  const original = await combo.innerText();
+  await wi.getByLabel("Include Bot").check();
+  assert.notEqual(await combo.innerText(), original);
+  await click("Buy");
+  await wi.getByLabel("Lead months").fill("8");
+  await wi.getByLabel("Starting scenario").selectOption("3");
+  assert(await wi.getByLabel("Include Borrow").isDisabled());
+  assert(await wi.getByLabel("Include Bot").isDisabled());
+  await wi.getByLabel("Starting scenario").selectOption("1");
+  await click("Reset options");
+  for (const name of ["HTML report", "CSV"]) {
+    const wait = p.waitForEvent("download");
+    await click(name);
+    const file = await wait;
+    const raw = await (
+      await import("node:fs/promises")
+    ).readFile(await file.path(), "utf8");
+    assert(
+      raw.includes("Selected mix") &&
+        raw.includes("Retain") &&
+        raw.includes("Bridge EUR") &&
+        !raw.includes("Weighted share"),
+    );
+  }
+  await click("Guided intake");
+  await wi.locator("input[name=fte]").fill("8,5");
+  await wi.locator("input[name=volume]").fill("550");
+  await click("Review inputs");
+  assert.equal(await combo.innerText(), original);
+  await click("Confirm and apply");
+  assert.notEqual(await combo.innerText(), original);
+  await wi
+    .getByText(/8.5 FTE ·/)
+    .first()
+    .waitFor();
+  const md = p.waitForEvent("download");
+  await click("Download interview Markdown");
+  assert((await md).suggestedFilename().endsWith(".md"));
+  await click("Close");
+  for (const width of [390, 1280]) {
+    await p.setViewportSize({ width, height: 800 });
+    assert.equal(
+      await p.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+  }
   await click("Strategic fit");
   await click("Scale responsible AI");
   await wi.getByLabel("Assumed gain").selectOption("1");

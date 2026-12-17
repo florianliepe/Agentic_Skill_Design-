@@ -219,3 +219,29 @@
 .wp input:invalid{border-color:#aa3609;background:#fff4ea}
 @media(max-width:1250px){.wp .wp-scope{grid-template-columns:repeat(3,minmax(0,1fr))}.wp-settings{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:950px){.wp-tasks{grid-template-columns:minmax(0,1fr)}.wp .wp-scope,.wp-settings,.wp-outcome{grid-template-columns:repeat(2,minmax(0,1fr))}.wp .wp-scope .actions{grid-column:span 2}.wp-task{font-size:12px}}
+
+.wo-base,.wo-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:12px;margin:12px 0}
+.wo-base{padding:12px;background:#f6f4f1;border-radius:8px;font-size:13px}
+.wo-base strong{display:block;font-size:19px}
+.wo .wo-grid{width:100%;min-width:685px;font-variant-numeric:tabular-nums}
+.wo .wo-grid :is(td,th){padding:8px 10px;text-align:left;font-size:13px;color:#242424;background:transparent}
+.wo .wo-grid thead th{background:#f3f0ed}
+.wo .wo-grid :is(td,th):first-child{width:48px}
+.wo .wo-grid input{width:18px;height:18px;accent-color:#393632}
+.wo .wo-grid .wo-combo{background:#ffeadf;font-weight:700}
+.wo .wo-grid .wo-active{background:#f7f5f2}
+.wo .wo-grid button[aria-pressed=true]{color:#ad370a}
+.wo-meter{height:6px;border-radius:4px;background:#eae5df;margin-top:5px;min-width:100px;overflow:hidden}
+.wo-meter i{display:block;height:100%;background:#3b3836;border-radius:4px}
+.wo-time i{background:#a38b79}.wo-fit i{background:#f56328}
+.wo-result{padding:10px 0}
+@media(max-width:850px){.wo-base,.wo-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.wp .wp-scope{grid-template-columns:1.55fr 1fr 1fr 1.5fr auto auto}
+.wp .wp-interview{grid-column:1/-1;background:#faf8f6;width:100%}
+.wi-questions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:12px 0}
+.wp-interview textarea{padding:10px;border-radius:6px;min-height:64px;border:1px solid var(--line);margin:0 0 10px}
+.wp-interview form{display:block}
+@media(max-width:1400px){.wp .wp-scope{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:950px){.wp .wp-scope,.wi-questions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.wi-questions{grid-template-columns:1fr}}
