@@ -129,3 +129,12 @@
 @media(max-width:600px){.studio .grid-scroll th:first-child{width:128px}}
 
 .radar-export{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;padding:10px 12px;background:#f6f2ee;border-left:3px solid #ff6428;font-size:13px}.radar-export strong{margin-right:auto}.radar-export select{width:auto;max-width:100%;padding:7px;border:1px solid #d5ccc4;border-radius:4px;background:white}
+
+.service-state{position:relative;font-size:13px}
+.service-state summary{cursor:pointer;list-style:none;padding:5px 9px;border-radius:6px;background:#fff0df;color:#843400}
+.service-state summary[data-state=Connected]{background:#e8f4ec;color:#22583b}
+.service-state summary:before{content:"";display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:7px}
+.service-state>div{position:absolute;z-index:20;right:0;width:min(255px,80vw);padding:14px;background:white;border:1px solid #d5cec8;box-shadow:0 6px 20px #0001}
+@media(max-width:750px){.service-state>div{left:0;right:auto}.studio .topbar,.studio .topbar .actions{flex-wrap:wrap;height:auto}}
+
+.studio .sidebar{overflow-y:auto}
