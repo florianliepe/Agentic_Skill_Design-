@@ -1,4 +1,6 @@
 "use client";
+import Transformation, { PortfolioContext } from "./transformation";
+import { empty, slot } from "@/lib/transformation";
 import Planning from "./workforce-planning";
 import { useState } from "react";
 import {
@@ -43,11 +45,13 @@ const initial: Group[] = profiles(demo);
 function download(name: string, text: string) {
   const url = URL.createObjectURL(
     new Blob([text], {
-      type: name.endsWith("html")
-        ? "text/html"
-        : name.endsWith("md")
-          ? "text/markdown"
-          : "text/csv",
+      type: name.endsWith(".json")
+        ? "application/json"
+        : name.endsWith("html")
+          ? "text/html"
+          : name.endsWith("md")
+            ? "text/markdown"
+            : "text/csv",
     }),
   );
   const a = document.createElement("a");
@@ -80,6 +84,7 @@ function Select({
   );
 }
 export default function Workforce({ voiceToken }: { voiceToken?: string }) {
+  const [portfolio, store] = useState(empty);
   const [scope, setScope] = useState({ role: "Product Owner", site: "Berlin" });
   const [tab, setTab] = useState("Role benchmark");
   const [data, setData] = useState({
@@ -132,6 +137,7 @@ export default function Workforce({ voiceToken }: { voiceToken?: string }) {
             "Task intelligence",
             "Scenario planning",
             "Workforce options",
+            "Transformation portfolio",
             "Intake",
           ].map((x) => (
             <button key={x} aria-pressed={x === tab} onClick={() => setTab(x)}>
@@ -140,11 +146,22 @@ export default function Workforce({ voiceToken }: { voiceToken?: string }) {
           ))}
         </div>
         <span className="wi-source">
-          {data.groups === initial
-            ? "Synthetic demo"
-            : "Local file · " + data.source}
+          {tab === "Transformation portfolio"
+            ? "Local · synthetic baseline"
+            : data.groups === initial
+              ? "Synthetic demo"
+              : "Local file · " + data.source}
         </span>
       </div>
+      {tab === "Transformation portfolio" && (
+        <Transformation
+          p={portfolio}
+          set={store}
+          groups={initial}
+          go={setTab}
+          download={download}
+        />
+      )}
       <div hidden={tab !== "Intake"} className="wi-box">
         <h2>Bring in aggregate role profiles</h2>
         <p>
@@ -242,24 +259,64 @@ export default function Workforce({ voiceToken }: { voiceToken?: string }) {
         }
       >
         {data.groups === initial ? (
-          <Planning
-            voiceToken={
-              [
-                "Task intelligence",
-                "Scenario planning",
-                "Workforce options",
-              ].includes(tab)
-                ? voiceToken
-                : undefined
-            }
-            options={tab === "Workforce options"}
-            scope={scope}
-            setScope={setScope}
-            groups={initial}
-            tasks={tab === "Task intelligence"}
-            go={setTab}
-            download={download}
-          />
+          <PortfolioContext.Provider
+            value={(entry, horizon) => {
+              if (portfolio.entries.length >= 100) {
+                window.alert("Export or remove entries first. Limit 100.");
+                return;
+              }
+              if (portfolio.entries.length && horizon !== portfolio.horizon) {
+                window.alert(
+                  "Select the same outlook as your portfolio (" +
+                    portfolio.horizon +
+                    " months).",
+                );
+                return;
+              }
+              const duplicate = portfolio.entries.some(
+                (e) => e.active && slot(e) === slot(entry),
+              );
+              if (
+                !window.confirm(
+                  (duplicate
+                    ? "Save as an inactive alternative for this task? "
+                    : "Add to the local portfolio? ") +
+                    "This closes the current interview. Export the profile first if needed.",
+                )
+              )
+                return;
+              store({
+                ...portfolio,
+                deadline: Math.min(horizon, portfolio.deadline),
+                horizon,
+                entries: [
+                  ...portfolio.entries,
+                  { ...entry, active: !duplicate },
+                ],
+              });
+              setTab("Transformation portfolio");
+              window.scrollTo(0, 0);
+            }}
+          >
+            <Planning
+              voiceToken={
+                [
+                  "Task intelligence",
+                  "Scenario planning",
+                  "Workforce options",
+                ].includes(tab)
+                  ? voiceToken
+                  : undefined
+              }
+              options={tab === "Workforce options"}
+              scope={scope}
+              setScope={setScope}
+              groups={initial}
+              tasks={tab === "Task intelligence"}
+              go={setTab}
+              download={download}
+            />
+          </PortfolioContext.Provider>
         ) : (
           <div className="wi-box">
             <h2>Planning requires task data</h2>

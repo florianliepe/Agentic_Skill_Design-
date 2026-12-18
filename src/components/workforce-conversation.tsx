@@ -9,6 +9,7 @@ import {
   type Finding,
 } from "./discovery";
 import DiscoveryScenarios, { type Adopt } from "./discovery-scenarios";
+import { Collect } from "./transformation";
 import { VoiceAnswer } from "./voice-answer";
 import { personalApiUrl } from "@/lib/sbo-client";
 import { report } from "@/lib/reliability";
@@ -734,6 +735,13 @@ export default function Conversation({
             <button className="secondary" disabled={lockedForm} onClick={file}>
               Download workforce profile
             </button>
+            {confirmed && (
+              <Collect
+                profile={snapshot}
+                values={values}
+                label="Confirmed baseline"
+              />
+            )}
           </div>
         </div>
       </div>

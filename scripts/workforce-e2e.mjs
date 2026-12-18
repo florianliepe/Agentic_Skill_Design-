@@ -178,6 +178,29 @@ try {
       width,
     );
   }
+  await click("Transformation portfolio");
+  await click("Load sample");
+  const tp = wi.locator(".tp");
+  assert.equal(await tp.locator("tbody tr").count(), 3);
+  assert.equal(await tp.locator(".tp-list button").count(), 5);
+  await tp.getByLabel("Block rollout").check();
+  assert.match(
+    await tp.locator(".tp-list button").nth(3).innerText(),
+    /Blocked/,
+  );
+  await tp.getByLabel("Block rollout").uncheck();
+  const prior = await tp.locator(".tp-kpis").innerText();
+  await tp.locator("tbody input").first().click();
+  assert.notEqual(prior, await tp.locator(".tp-kpis").innerText());
+  await click("Restore recommendations");
+  assert.equal(prior, await tp.locator(".tp-kpis").innerText());
+  for (const width of [390, 1280]) {
+    await p.setViewportSize({ width, height: 800 });
+    assert.equal(
+      await p.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+  }
   await nav("Roles");
   await click("Role evolution");
   await nav("Skills & trends");

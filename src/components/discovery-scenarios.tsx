@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Collect } from "./transformation";
 import { personalApiUrl } from "@/lib/sbo-client";
 import { report } from "@/lib/reliability";
 import { reportFile } from "@/lib/workforce.mjs";
@@ -458,7 +459,13 @@ export default function DiscoveryScenarios({
           )}
           {applied > 0 && (
             <p role="status">
-              {names[applied]} applied locally. Export before closing.
+              {names[applied]} applied locally. Export before closing.{" "}
+              <Collect
+                profile={profile}
+                values={v}
+                option={list[applied]}
+                label={names[applied]}
+              />
             </p>
           )}
         </>
