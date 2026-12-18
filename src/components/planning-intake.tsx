@@ -31,6 +31,7 @@ const fields: [keyof Interview, string, string, number, number][] = [
   ["minutes", "How long does each unit take today?", "minutes / unit", 1, 1440],
 ];
 type Props = {
+  adopt: import("./discovery-scenarios").Adopt;
   profile: Profile;
   voiceToken?: string;
   scope: string;
@@ -41,6 +42,7 @@ type Props = {
 };
 export default function InterviewForm({
   profile,
+  adopt,
   voiceToken,
   scope,
   task,
@@ -100,6 +102,7 @@ export default function InterviewForm({
   if (chat && voiceToken)
     return (
       <Conversation
+        adopt={adopt}
         token={voiceToken}
         profile={profile}
         baseline={baseline}

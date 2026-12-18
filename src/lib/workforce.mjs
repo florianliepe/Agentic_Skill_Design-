@@ -165,7 +165,9 @@ export function reportFile(headers, rows, html, title) {
               const s = String(v ?? "");
               return (
                 '"' +
-                (/^\s*[=+\-@]|^[\t\r\n]/.test(s) ? "'" : "") +
+                (typeof v !== "number" && /^\s*[=+\-@]|^[\t\r\n]/.test(s)
+                  ? "'"
+                  : "") +
                 s.replaceAll('"', '""') +
                 '"'
               );

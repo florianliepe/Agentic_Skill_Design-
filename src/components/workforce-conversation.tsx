@@ -8,6 +8,7 @@ import {
   type Topic,
   type Finding,
 } from "./discovery";
+import DiscoveryScenarios, { type Adopt } from "./discovery-scenarios";
 import { VoiceAnswer } from "./voice-answer";
 import { personalApiUrl } from "@/lib/sbo-client";
 import { report } from "@/lib/reliability";
@@ -33,6 +34,7 @@ export type Profile = {
   selected: number;
 };
 type Props = {
+  adopt: Adopt;
   profile: Profile;
   token: string;
   baseline: Interview;
@@ -44,6 +46,7 @@ type Props = {
 const num = (n: number) => Math.round(n * 100) / 100;
 export default function Conversation({
   profile,
+  adopt,
   token,
   baseline,
   fields,
@@ -359,6 +362,29 @@ export default function Conversation({
             : "Profile confirmed. Simulation unchanged."}{" "}
           Download the profile before leaving.
         </p>
+      )}
+      {confirmed && findings.length > 0 && (
+        <DiscoveryScenarios
+          adopt={adopt}
+          token={token}
+          profile={snapshot}
+          values={values}
+          findings={findings}
+          sources={sources}
+          download={download}
+          stale={
+            fields.some(([k]) => baseline[k] !== values[k]) ||
+            JSON.stringify(profile) !==
+              JSON.stringify({
+                ...snapshot,
+                items: snapshot.items.map((x, i) =>
+                  i === snapshot.selected
+                    ? { ...x, volume: values.volume, minutes: values.minutes }
+                    : x,
+                ),
+              })
+          }
+        />
       )}
       {!review && (
         <div className="actions discovery-tabs">

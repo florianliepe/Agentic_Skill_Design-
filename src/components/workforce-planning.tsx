@@ -92,6 +92,14 @@ export default function Planning({
       [key]: items.map((t, i) => (i === selected ? { ...t, ...edit } : t)),
     });
   }
+  function applyInterview(
+    v: import("./planning-intake").Interview,
+    edit: Partial<WorkItem> = {},
+  ) {
+    setRosters({ ...rosters, [key]: v.fte });
+    patch({ volume: v.volume, minutes: v.minutes, ...edit });
+    S({ ...settings, hours: v.hours, growth: v.growth, adoption: v.adoption });
+  }
   const max = Math.max(1, ...list.map((x) => x.need));
   const settingsText = controls
     .map(([k, label]) => label + " " + settings[k])
@@ -299,15 +307,10 @@ export default function Planning({
             minutes: item.minutes,
           }}
           download={download}
-          apply={(v) => {
-            setRosters({ ...rosters, [key]: v.fte });
-            patch({ volume: v.volume, minutes: v.minutes });
-            S({
-              ...settings,
-              hours: v.hours,
-              growth: v.growth,
-              adoption: v.adoption,
-            });
+          apply={applyInterview}
+          adopt={(v, edit) => {
+            applyInterview(v, edit);
+            pick(2);
           }}
         />
       </div>

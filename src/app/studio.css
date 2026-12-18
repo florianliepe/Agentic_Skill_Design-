@@ -274,3 +274,18 @@
 .discovery-summary>div>div{border-left:3px solid #ef6429;padding-left:9px;margin:8px 0}
 
 .agent-layout .agent-question small{display:block;color:#ffceb9;margin-bottom:6px}
+
+.ds-panel{background:#f8f6f3;padding:16px;border:1px solid var(--line);border-radius:8px;margin-bottom:16px}
+.ds-inputs,.ds-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:10px;margin:12px 0}
+.ds-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))}
+.ds-grid article{background:white;border:1px solid var(--line);border-top:4px solid #635a55;border-radius:6px;padding:14px;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.ds-grid article[data-selected=true]{outline:2px solid #ff6428}
+.ds-grid h3{margin:0 0 12px}.ds-number{font-size:26px}
+.ds-grid label{display:flex;align-items:center;justify-content:space-between;margin:6px 0;gap:6px}
+.ds-grid label input{max-width:80px}
+.ds-panel summary{cursor:pointer;margin:12px 0;font-weight:bold}
+.ds-bar,.ds-level{display:flex;height:12px;background:#eeeae6;margin:10px 0}
+.ds-bar span:first-child,.ds-level span[data-lit=true]{background:#554d48}
+.ds-bar span+span{background:#ff6428}
+.ds-level{gap:4px;background:none;height:6px}
+.ds-level span{background:#eeeae6;flex:1}
