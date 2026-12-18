@@ -287,6 +287,8 @@ export default function Workforce({ voiceToken }: { voiceToken?: string }) {
                 return;
               store({
                 ...portfolio,
+                limits:
+                  horizon === portfolio.horizon ? portfolio.limits : undefined,
                 deadline: Math.min(horizon, portfolio.deadline),
                 horizon,
                 entries: [

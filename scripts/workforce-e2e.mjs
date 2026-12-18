@@ -201,6 +201,42 @@ try {
       width,
     );
   }
+  await click("Roadmap & investment");
+  const rm = wi.locator(".rm");
+  const budget = rm.getByLabel("Total budget EUR");
+  assert((await rm.locator(".rm-chip").count()) > 0);
+  await budget.fill("0");
+  await budget.press("Enter");
+  await rm.getByText(/No launches selected/).waitFor();
+  await click("Reset limits");
+  const cap = rm.getByLabel("Q1 capacity days");
+  await cap.fill("0");
+  await cap.blur();
+  assert.equal(
+    await rm.locator("tbody tr td:first-of-type .rm-chip").count(),
+    0,
+  );
+  assert((await rm.locator(".rm-chip").count()) > 0);
+  await click("Reset limits");
+  for (const name of ["Roadmap HTML", "Roadmap CSV"]) {
+    const d = p.waitForEvent("download");
+    await click(name);
+    const raw = await (
+      await import("node:fs/promises")
+    ).readFile(await (await d).path(), "utf8");
+    assert(
+      raw.includes("Net benefit EUR") &&
+        raw.includes("Product Owner") &&
+        !raw.includes("Weighted share"),
+    );
+  }
+  for (const width of [390, 1280]) {
+    await p.setViewportSize({ width, height: 800 });
+    assert.equal(
+      await p.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+  }
   await nav("Roles");
   await click("Role evolution");
   await nav("Skills & trends");

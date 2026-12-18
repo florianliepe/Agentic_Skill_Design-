@@ -1,3 +1,4 @@
+import { validLimits, type Limits } from "./roadmap";
 import { tasksFor, type WorkGroup } from "./workforce-tasks";
 import { defaults } from "./workforce-planner";
 import { assumptions, levers, names, type Action } from "./workforce-options";
@@ -23,6 +24,7 @@ export type Entry = Inputs & {
 };
 export type Portfolio = {
   version: 1;
+  limits?: Limits;
   horizon: number;
   deadline: number;
   priority: number;
@@ -122,6 +124,7 @@ export function validate(p: Portfolio, groups: WorkGroup[]) {
     ![12, 24, 60].includes(p.horizon) ||
     !num(p.deadline, 1, p.horizon) ||
     !num(p.priority, 0, 2) ||
+    (p.limits !== undefined && !validLimits(p.limits, p.horizon)) ||
     !Array.isArray(p.entries) ||
     p.entries.length > 100 ||
     !unique(p.entries.map((e) => e.id)) ||
@@ -305,12 +308,14 @@ export function portfolio(p: Portfolio, groups: WorkGroup[]) {
         const uncovered = gap * defaults.rate;
         if (m < p.deadline) bridge += uncovered;
         else ongoing += uncovered;
-        cost +=
-          uncovered +
+        const operating =
           borrowed * defaults.transferRate +
           mix.reduce((s, a) => s + (on(a) ? levers[a].monthly : 0), 0) +
           (on("Bot") ? defaults.aiCost : 0);
+        cost += uncovered + operating;
         return {
+          operating,
+          uncovered,
           gap: gap / hours,
           need: need / hours,
           skillGap: skillGap / hours,
@@ -343,7 +348,7 @@ export function portfolio(p: Portfolio, groups: WorkGroup[]) {
           a.cost - b.cost,
       )[0];
     const chosen = p.manual[key] ? evaluate(p.manual[key]) : best;
-    return { key, work, rows, fte, hours, reference, best, chosen };
+    return { key, work, rows, fte, hours, reference, best, chosen, candidates };
   });
   return { teams, ready };
 }

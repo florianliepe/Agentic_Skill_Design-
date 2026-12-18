@@ -322,3 +322,18 @@
 .tp-path button[aria-pressed=true]{border-color:#d94d12}
 .tp-path div{flex:1;background:#e6ded6}
 .tp-path i{display:block;background:#b94414;height:7px}
+
+.rm-tabs{margin:18px 0}
+.rm{min-width:0}
+.rm-budget,.rm-effort{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#f8f6f3;padding:14px;border:1px solid var(--line);border-radius:8px}
+.rm-budget label,.rm-effort label{flex:0 1 144px}.rm-budget>div{flex:1 1 210px;font-size:14px}
+.rm-meter{background:#e5ded8;border-radius:4px;overflow:hidden;margin:6px 0}
+.rm-meter span{display:block;height:7px;background:#d84d12}
+.rm-scroll{overflow:auto;max-width:100%;margin-bottom:20px;border:1px solid var(--line);border-radius:8px}
+.wi .rm-scroll table{width:100%;min-width:0;border-collapse:separate;border-spacing:0;table-layout:auto}
+.wi .rm-scroll table :is(td,th){padding:9px;min-width:130px;font-size:13px;text-align:left;white-space:normal;vertical-align:middle;border-bottom:1px solid #eee}
+.wi .rm-scroll table th:first-child{position:sticky;left:0;z-index:1;min-width:142px;max-width:190px;background:#f6f3ef}
+.wi .rm-scroll thead th{background:#302e2c;color:white}
+.wi .rm-scroll table thead th:first-child{background:#302e2c}
+.wi .rm-scroll input{max-width:140px}
+.rm-chip{display:block;width:fit-content;padding:4px 8px;background:#ffe5d7;color:#85300b;margin:2px 0;border-radius:4px;white-space:nowrap;font-weight:600}

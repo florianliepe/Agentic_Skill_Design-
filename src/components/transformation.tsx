@@ -1,4 +1,5 @@
 "use client";
+import Roadmap from "./roadmap";
 import { createContext, useContext, useState } from "react";
 import {
   empty,
@@ -80,6 +81,7 @@ export default function Transformation({
   download,
   go,
 }: Props) {
+  const [roadmap, open] = useState(false);
   const [error, warn] = useState(""),
     [focus, select] = useState("");
   const entries = p.entries;
@@ -290,6 +292,7 @@ export default function Transformation({
             onChange={(e) =>
               replace({
                 ...p,
+                limits: undefined,
                 horizon: +e.target.value,
                 deadline: Math.min(p.deadline, +e.target.value),
               })
@@ -362,7 +365,7 @@ export default function Transformation({
           >
             Save JSON
           </button>
-          {!!teams.length && (
+          {!!teams.length && !roadmap && (
             <>
               <button className="secondary" onClick={() => exportPlan(true)}>
                 Portfolio HTML
@@ -388,6 +391,32 @@ export default function Transformation({
         </p>
       )}
       {!!teams.length && (
+        <div className="actions rm-tabs">
+          <button
+            className={!roadmap ? "primary" : "secondary"}
+            aria-pressed={!roadmap}
+            onClick={() => open(false)}
+          >
+            Portfolio mix
+          </button>
+          <button
+            className={roadmap ? "primary" : "secondary"}
+            aria-pressed={roadmap}
+            onClick={() => open(true)}
+          >
+            Roadmap & investment
+          </button>
+        </div>
+      )}
+      {!!teams.length && roadmap && (
+        <Roadmap
+          p={p}
+          teams={teams}
+          change={(limits) => replace({ ...p, limits })}
+          download={download}
+        />
+      )}
+      {!!teams.length && !roadmap && (
         <>
           <div className="tp-kpis">
             {[
