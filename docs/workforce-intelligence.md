@@ -88,3 +88,15 @@ Zielmodus — Capture multiple workforce assumptions in a single answer, ask for
 Build the separate authenticated workflow with voiceWorkflow(true). Bind the existing authentication table and Eraneos credential at deployment. The model receives the latest aggregate answer, language, focus and accepted numeric values. It extracts candidates and nominates a missing field. Server checks restrict evidence, values, units and questions. Audio transcription can be wrong. Always check against the speaker's intended meaning.
 
 The last 30 turns stay in component memory. No transcript is included in Markdown. Source notes and open questions are exported verbatim and never sent to the model. The same gateway retention caveats as for guided voice apply. No personal data. Verify unauthenticated rejection, malformed audio rejection, bilingual synthetic clips, multiple fields, corrections, draft and confirmed downloads, and public demo isolation before release.
+
+## Release 6 — Workforce Discovery Interviewer
+
+Zielmodus — Capture task evidence, ownership, bottlenecks, future skills and automation opportunities in German or English. Separate reviewed statements from suggested experiments and validate the flow before publishing it to authenticated users.
+
+1. Select the role and activity in Task intelligence. Open Scenario planning → Guided intake → Interview agent → Workforce discovery.
+2. Choose a language. Type several sentences or record one short example at a time (10 seconds). Use aggregate descriptions only. Avoid names, individual performance information and confidential details.
+3. Review the transcript and proposed excerpts. Keep both includes the matching AI experiment. Evidence only keeps the quote. Skip drops that suggestion. Remove finding lets you correct an accepted item. The agent recommends a missing topic and the interviewer can select any topic manually. Coverage counts reviewed topics, not accuracy or readiness.
+4. Add sources and open questions. Switch to Planning figures for quantitative assumptions. Review profile before confirming. Qualitative confirmation leaves simulation values unchanged. Combined confirmation applies only reviewed numerical changes. No scenario experiment is applied automatically.
+5. Download the Markdown snapshot before closing. A draft can be exported early. The file groups selected excerpts and suggestions under the activity and lists missing topics. Treat exported quotes as interview data.
+
+Build the separate n8n route with voiceWorkflow("discovery"). Bind the Studio authentication table and existing Eraneos credential at deployment. The model receives the current answer, language, focus and covered topic keys only. Audio evidence is checked against the generated transcript, which a reviewer must verify. The earlier retention caveats apply. The session, planning profile, previous excerpts and source notes are excluded from model context.

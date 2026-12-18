@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import { build } from "esbuild";
 export async function voiceWorkflow(interview = false) {
+  const discovery = interview === "discovery";
   const { nodes: auth } = JSON.parse(
     await fs.readFile("n8n/sbo-personal-access.template.json", "utf8"),
   );
@@ -17,14 +18,18 @@ export async function voiceWorkflow(interview = false) {
       })
     ).outputFiles[0].text.replace(/\nexport\s*\{[^}]*\};?/g, "");
   const code = await compile(
-    interview
-      ? "export {sessionHash} from './n8n/sbo-auth.mjs';export {interviewBody} from './n8n/sbo-interview.mjs';"
-      : "export {sessionHash} from './n8n/sbo-auth.mjs';export {bounds,validAudio,audioBody} from './n8n/sbo-voice.mjs';",
+    discovery
+      ? "export {sessionHash} from './n8n/sbo-auth.mjs';export {discoveryBody} from './n8n/sbo-discovery.mjs';"
+      : interview
+        ? "export {sessionHash} from './n8n/sbo-auth.mjs';export {interviewBody} from './n8n/sbo-interview.mjs';"
+        : "export {sessionHash} from './n8n/sbo-auth.mjs';export {bounds,validAudio,audioBody} from './n8n/sbo-voice.mjs';",
   );
   const result = await compile(
-    interview
-      ? "export {interviewResult} from './n8n/sbo-interview.mjs';"
-      : "export {voiceResult} from './n8n/sbo-voice.mjs';",
+    discovery
+      ? "export {discoveryResult} from './n8n/sbo-discovery.mjs';"
+      : interview
+        ? "export {interviewResult} from './n8n/sbo-interview.mjs';"
+        : "export {voiceResult} from './n8n/sbo-voice.mjs';",
   );
   const hook = copy("Personal access"),
     read = copy("Read sign-in state"),
@@ -34,9 +39,11 @@ export async function voiceWorkflow(interview = false) {
     (h) => h.name === "Access-Control-Allow-Origin",
   ).value = "https://florianliepe.github.io";
   hook.name = "Voice intake";
-  hook.webhookId = hook.parameters.path = interview
-    ? "agentic-skill-design-interview-v1"
-    : "agentic-skill-design-voice-v1";
+  hook.webhookId = hook.parameters.path = discovery
+    ? "agentic-skill-design-discovery-v1"
+    : interview
+      ? "agentic-skill-design-interview-v1"
+      : "agentic-skill-design-voice-v1";
   hook.parameters.options.allowedOrigins = "https://florianliepe.github.io";
   gate.name = "Session and input valid";
   gate.parameters.conditions.conditions[0].leftValue =
@@ -60,7 +67,7 @@ const s=state.sessions?.find(x=>x.expiresAt>Date.now()&&x.hash===digestV);
 if(!s||!state.members?.some(m=>m.active!==false&&m.email===s.email))return fail(401,'Sign in again.');
 ` +
         (interview
-          ? `const gatewayBody=interviewBody(body);if(!gatewayBody)return fail(422,'Invalid interview input.');return [{json:{gatewayBody}}];`
+          ? `const gatewayBody=${discovery ? "discoveryBody" : "interviewBody"}(body);if(!gatewayBody)return fail(422,'Invalid interview input.');return [{json:{gatewayBody}}];`
           : `if(!Object.hasOwn(bounds,body.field)||!['de','en'].includes(body.lang)||!validAudio(body.audio))return fail(422,'Invalid recording or question.');
 return [{json:{gatewayBody:audioBody(body.field,body.lang,body.audio)}}];`),
     },
@@ -112,7 +119,7 @@ return [{json:{gatewayBody:audioBody(body.field,body.lang,body.audio)}}];`),
 const field=$("Voice intake").first().json.body.field;
 const data=$input.first().json;
 if(data.statusCode!==200)return [{json:{status:503,response:{ok:false,error:'Transcription unavailable. Use the keyboard.'}}}];
-${interview ? 'const answer=interviewResult($(\"Voice intake\").first().json.body,data.body?.choices?.[0]?.message?.content);' : "const answer=voiceResult(field,data.body?.choices?.[0]?.message?.content);"}
+${interview ? "const answer=" + (discovery ? "discoveryResult" : "interviewResult") + '($(\"Voice intake\").first().json.body,data.body?.choices?.[0]?.message?.content);' : "const answer=voiceResult(field,data.body?.choices?.[0]?.message?.content);"}
 return [{json:{status:answer.ok?200:422,response:answer}}];`,
     },
   };
@@ -129,9 +136,11 @@ return [{json:{status:answer.ok?200:422,response:answer}}];`,
       };
   });
   return {
-    name: interview
-      ? "Skill Design Studio | conversational intake v1"
-      : "Skill Design Studio | guided voice v1",
+    name: discovery
+      ? "Skill Design Studio | workforce discovery v1"
+      : interview
+        ? "Skill Design Studio | conversational intake v1"
+        : "Skill Design Studio | guided voice v1",
     nodes,
     connections,
     settings: {

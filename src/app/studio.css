@@ -262,3 +262,15 @@
 .agent-layout table :is(th,td){font-size:12px;white-space:normal;padding:7px}
 .agent-layout details{max-height:200px;overflow:auto}
 .agent-layout textarea{resize:vertical;min-width:0;width:100%}
+
+.discovery-tabs{margin:10px 0}
+.discovery-topics{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.discovery-topics button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:6px;background:white;padding:7px;cursor:pointer}
+.discovery-topics button[aria-pressed=true]{color:#8e300c;border-color:#ef6429;background:#fff0e8}
+.discovery-summary{margin-bottom:18px}
+.discovery-summary>div{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+.discovery-summary small{display:block;color:#554d47;margin:4px 0}
+.discovery-summary p{margin:5px 0}
+.discovery-summary>div>div{border-left:3px solid #ef6429;padding-left:9px;margin:8px 0}
+
+.agent-layout .agent-question small{display:block;color:#ffceb9;margin-bottom:6px}

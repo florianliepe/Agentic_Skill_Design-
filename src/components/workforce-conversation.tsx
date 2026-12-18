@@ -1,5 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import {
+  prompts,
+  topics,
+  DiscoveryReview,
+  discoveryMarkdown,
+  type Topic,
+  type Finding,
+} from "./discovery";
 import { VoiceAnswer } from "./voice-answer";
 import { personalApiUrl } from "@/lib/sbo-client";
 import { report } from "@/lib/reliability";
@@ -43,6 +51,25 @@ export default function Conversation({
   download,
   close,
 }: Props) {
+  const [discovery, mode] = useState(false),
+    [subject, select] = useState<Topic>("tasks");
+  const [findings, save] = useState<Finding[]>([]),
+    [candidates, suggest] = useState<Finding[]>([]);
+  const [last, record] = useState(""),
+    [next, recommend] = useState<Topic | null>(null);
+  const covered = topics.filter((k) => findings.some((x) => x.topic === k));
+  function decide(f: Finding, action: "keep" | "quote" | "skip") {
+    const updated =
+      action === "skip"
+        ? findings
+        : [...findings, action === "quote" ? { ...f, proposal: "" } : f];
+    save(updated);
+    suggest(candidates.filter((x) => x !== f));
+    if (candidates.length === 1) {
+      const missing = topics.filter((k) => !updated.some((x) => x.topic === k));
+      select(next && missing.includes(next) ? next : (missing[0] ?? "tasks"));
+    }
+  }
   const [base] = useState(baseline),
     [snapshot] = useState(profile);
   const [lang, language] = useState("de"),
@@ -99,7 +126,12 @@ export default function Conversation({
       )
         throw Error();
       const res = await fetch(
-        new URL("agentic-skill-design-interview-v1", url),
+        new URL(
+          discovery
+            ? "agentic-skill-design-discovery-v1"
+            : "agentic-skill-design-interview-v1",
+          url,
+        ),
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -109,8 +141,7 @@ export default function Conversation({
           body: JSON.stringify({
             token,
             lang,
-            known,
-            focus,
+            ...(discovery ? { focus: subject, covered } : { known, focus }),
             ...(audio ? { audio } : { text: text.trim() }),
           }),
         },
@@ -122,6 +153,41 @@ export default function Conversation({
       if (!res.ok) throw Error();
       const turn = await res.json();
       if (controller.signal.aborted) return;
+      if (discovery) {
+        if (
+          turn?.ok !== true ||
+          typeof turn.transcript !== "string" ||
+          !Array.isArray(turn.findings) ||
+          !turn.findings.every(
+            (x: Finding) =>
+              topics.includes(x.topic) &&
+              typeof x.quote === "string" &&
+              turn.transcript.includes(x.quote) &&
+              typeof x.proposal === "string",
+          )
+        )
+          throw Error();
+        const proposals = turn.findings.filter(
+          (x: Finding) =>
+            !findings.some((f) => f.topic === x.topic && f.quote === x.quote),
+        );
+        record(turn.transcript);
+        suggest(
+          proposals.map((x: Finding) => ({
+            ...x,
+            source: (audio ? "Voice" : "Text") + " · " + lang.toUpperCase(),
+          })),
+        );
+        recommend(topics.includes(turn.next) ? turn.next : null);
+        if (!proposals.length)
+          tell(
+            de
+              ? "Keine neue Aussage erkannt. Bitte gib ein konkretes Beispiel."
+              : "No new finding detected. Give a specific example.",
+          );
+        if (!audio) type("");
+        return;
+      }
       if (
         turn?.ok !== true ||
         typeof turn.transcript !== "string" ||
@@ -152,9 +218,13 @@ export default function Conversation({
     } catch {
       if (!signal?.aborted)
         tell(
-          de
-            ? "Antwort nicht verarbeitet. Bitte mit Zahl und Einheit erneut versuchen."
-            : "Answer unavailable. Retry with a number and unit.",
+          discovery
+            ? de
+              ? "Bitte mit einem kurzen Beispiel erneut versuchen."
+              : "Please retry with a short example."
+            : de
+              ? "Antwort nicht verarbeitet. Bitte mit Zahl und Einheit erneut versuchen."
+              : "Answer unavailable. Retry with a number and unit.",
         );
     } finally {
       clearTimeout(timeout);
@@ -233,6 +303,7 @@ export default function Conversation({
           " |",
       ),
       "",
+      ...discoveryMarkdown(findings, task.name),
       "## Capacity check",
       "",
       "- Productive hours per month: " + num(values.fte * values.hours),
@@ -255,7 +326,8 @@ export default function Conversation({
     download("workforce-profile.md", md.join("\n"));
   }
   const block = (s: string) => s.split(/\r?\n/).map((x) => "    " + x);
-  const lockedForm = busy || locked || pending.length > 0;
+  const lockedForm =
+    busy || locked || pending.length > 0 || candidates.length > 0;
   return (
     <section className="wi-box wp-interview agent-intake">
       <div className="wi-head">
@@ -265,7 +337,7 @@ export default function Conversation({
           onClick={() => {
             if (
               confirmed ||
-              !turns.length ||
+              (!turns.length && !last && !text && !open && !evidence) ||
               window.confirm(
                 "Clear this interview? Download a profile first if needed.",
               )
@@ -282,8 +354,37 @@ export default function Conversation({
       </p>
       {confirmed && (
         <p className="callout" role="status">
-          Applied to this simulation. Download the profile before leaving.
+          {Object.keys(known).length
+            ? "Applied to this simulation."
+            : "Profile confirmed. Simulation unchanged."}{" "}
+          Download the profile before leaving.
         </p>
+      )}
+      {!review && (
+        <div className="actions discovery-tabs">
+          <button
+            className={discovery ? "secondary" : "primary"}
+            aria-pressed={!discovery}
+            disabled={lockedForm || !!text}
+            onClick={() => {
+              mode(false);
+              tell("");
+            }}
+          >
+            Planning figures
+          </button>
+          <button
+            className={discovery ? "primary" : "secondary"}
+            aria-pressed={discovery}
+            disabled={lockedForm || !!text}
+            onClick={() => {
+              mode(true);
+              tell("");
+            }}
+          >
+            Workforce discovery · {covered.length}/5
+          </button>
+        </div>
       )}
       <div className="agent-layout">
         {!review && (
@@ -299,7 +400,7 @@ export default function Conversation({
                 <option value="en">English</option>
               </select>
             </label>
-            {turns.length > 0 && (
+            {!discovery && turns.length > 0 && (
               <details>
                 <summary>Conversation · {turns.length} recent answers</summary>
                 {turns.map((t, i) => (
@@ -310,51 +411,130 @@ export default function Conversation({
                 ))}
               </details>
             )}
-            <div className="agent-question" aria-live="polite">
-              {current?.question || opening}
-            </div>
-            {current && (
-              <p>
-                {current.channel} · {current.transcript}
-              </p>
-            )}
-            {pending.map((f) => (
-              <div key={f.field} className="agent-proposal">
-                <strong>
-                  {f.changed ? "Correction · " : ""}
-                  {values[f.field]} → {f.value} {label(f.field)}
-                </strong>
-                <small>“{f.quote}”</small>
-                <div className="actions">
-                  <button
-                    type="button"
-                    className="primary"
-                    onClick={() => resolve(f, true)}
-                  >
-                    {f.changed ? "Replace value" : "Accept value"}
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={() => resolve(f, false)}
-                  >
-                    Skip
-                  </button>
+            {discovery ? (
+              <>
+                <div className="discovery-topics">
+                  {topics.map((k) => (
+                    <button
+                      key={k}
+                      aria-pressed={subject === k}
+                      disabled={lockedForm || !!text}
+                      onClick={() => {
+                        select(k);
+                        tell("");
+                      }}
+                    >
+                      {covered.includes(k) ? "✓ " : ""}
+                      {prompts[k][0]}
+                    </button>
+                  ))}
                 </div>
-              </div>
-            ))}
-            {!pending.length && (
+                {last && <p>Last answer · {last}</p>}
+                {candidates.map((f) => (
+                  <div className="agent-proposal" key={f.topic}>
+                    <strong>{prompts[f.topic][0]}</strong>
+                    <p>“{f.quote}”</p>
+                    {f.proposal && (
+                      <small>AI scenario experiment · {f.proposal}</small>
+                    )}
+                    <div className="actions">
+                      {f.proposal && (
+                        <button
+                          className="primary"
+                          onClick={() => decide(f, "keep")}
+                        >
+                          Keep both
+                        </button>
+                      )}
+                      <button
+                        className="secondary"
+                        onClick={() => decide(f, "quote")}
+                      >
+                        Evidence only
+                      </button>
+                      <button
+                        className="text-button"
+                        onClick={() => decide(f, "skip")}
+                      >
+                        Skip
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                {!candidates.length && (
+                  <div className="agent-question" aria-live="polite">
+                    {covered.length === 5 && (
+                      <small>
+                        {de
+                          ? "Alle Themen erfasst. Prüfe das Profil oder ergänze weitere Beispiele."
+                          : "All topics covered. Review the profile or add examples."}
+                      </small>
+                    )}
+                    {findings.length > 0 && covered.length < 5 && (
+                      <small>
+                        {de ? "Anknüpfend an" : "Following up on"} “
+                        {findings.at(-1)?.quote}”
+                      </small>
+                    )}
+                    {prompts[subject][de ? 2 : 1]}
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="agent-question" aria-live="polite">
+                  {current?.question || opening}
+                </div>
+                {current && (
+                  <p>
+                    {current.channel} · {current.transcript}
+                  </p>
+                )}
+                {pending.map((f) => (
+                  <div key={f.field} className="agent-proposal">
+                    <strong>
+                      {f.changed ? "Correction · " : ""}
+                      {values[f.field]} → {f.value} {label(f.field)}
+                    </strong>
+                    <small>“{f.quote}”</small>
+                    <div className="actions">
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={() => resolve(f, true)}
+                      >
+                        {f.changed ? "Replace value" : "Accept value"}
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => resolve(f, false)}
+                      >
+                        Skip
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </>
+            )}
+            {!pending.length && !candidates.length && (
               <>
                 <label>
-                  Answer · one or more figures with units
+                  {discovery
+                    ? "Answer · describe the work without names or personal data"
+                    : "Answer · one or more figures with units"}
                   <textarea
                     value={text}
                     disabled={locked || busy}
                     maxLength={1600}
                     placeholder={
-                      de
-                        ? "Wir haben 8,5 FTE mit 120 Stunden pro FTE und Monat."
-                        : "We have 8.5 FTE and 120 hours per FTE per month."
+                      discovery
+                        ? de
+                          ? "Wir bündeln Feedback. Freigaben verzögern sich oft."
+                          : "We group feedback. Approvals often cause delays."
+                        : de
+                          ? "Wir haben 8,5 FTE mit 120 Stunden pro FTE und Monat."
+                          : "We have 8.5 FTE and 120 hours per FTE per month."
                     }
                     onChange={(e) => type(e.target.value)}
                   />
@@ -372,75 +552,91 @@ export default function Conversation({
                     token={token}
                     onUse={() => {}}
                     lock={lock}
-                    conversation={{ lang, send }}
+                    conversation={{ lang, send, discovery }}
                   />
                 )}
               </>
             )}
-            {busy && <p role="status">Checking evidence and units…</p>}
+            {busy && <p role="status">Checking answer…</p>}
             {error && <p role="alert">{error}</p>}
             <p>
               Only enter aggregate data. Your answer, the question key and
-              accepted numbers go to n8n and the Eraneos gateway. Keep names out
-              of your answers. Leaving this view clears the conversation.
+              {discovery ? "covered topic labels" : "accepted numbers"} go to
+              n8n and the Eraneos gateway. Keep names out of your answers.
+              Leaving this view clears the conversation.
             </p>
           </div>
         )}
         <div>
-          <h3>
-            {review ? "Review profile" : "Workforce profile"} ·{" "}
-            {keys.length - remaining.length}/{keys.length}
-          </h3>
-          <div className="wp-compare">
-            <table>
-              <thead>
-                <tr>
-                  <th>Measure</th>
-                  <th>Plan</th>
-                  <th>Draft</th>
-                  <th>Source</th>
-                </tr>
-              </thead>
-              <tbody>
-                {fields.map(([k, , u]) => (
-                  <tr key={k}>
-                    <th>
-                      {k} · {u}
-                    </th>
-                    <td>{base[k]}</td>
-                    <td>{values[k]}</td>
-                    <td
-                      data-fit={
-                        unresolved.includes(k)
-                          ? "near"
-                          : known[k] === undefined
-                            ? "unknown"
-                            : "met"
-                      }
-                    >
-                      {unresolved.includes(k)
-                        ? "Clarify"
-                        : (sources[k] ?? "Baseline")}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p>
-            Team capacity ·{" "}
-            <strong>{num(values.fte * values.hours)} h/month</strong> · Selected
-            task ·{" "}
-            <strong>
-              {num((values.volume * values.minutes) / 60)} h/month
-            </strong>
-          </p>
-          {(values.volume * values.minutes) / 60 >
-            values.fte * values.hours && (
-            <p className="callout">
-              One task exceeds total team capacity. Check the reporting period,
-              staffing and workload.
-            </p>
+          {(discovery || findings.length > 0) && (
+            <DiscoveryReview
+              items={findings}
+              remove={
+                review || lockedForm
+                  ? undefined
+                  : (i) => save(findings.filter((_, index) => index !== i))
+              }
+            />
+          )}
+          {(!discovery || review) && (
+            <>
+              {" "}
+              <h3>
+                {review ? "Review planning figures" : "Workforce profile"} ·{" "}
+                {keys.length - remaining.length}/{keys.length}
+              </h3>
+              <div className="wp-compare">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Measure</th>
+                      <th>Plan</th>
+                      <th>Draft</th>
+                      <th>Source</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {fields.map(([k, , u]) => (
+                      <tr key={k}>
+                        <th>
+                          {k} · {u}
+                        </th>
+                        <td>{base[k]}</td>
+                        <td>{values[k]}</td>
+                        <td
+                          data-fit={
+                            unresolved.includes(k)
+                              ? "near"
+                              : known[k] === undefined
+                                ? "unknown"
+                                : "met"
+                          }
+                        >
+                          {unresolved.includes(k)
+                            ? "Clarify"
+                            : (sources[k] ?? "Baseline")}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                Team capacity ·{" "}
+                <strong>{num(values.fte * values.hours)} h/month</strong> ·
+                Selected task ·{" "}
+                <strong>
+                  {num((values.volume * values.minutes) / 60)} h/month
+                </strong>
+              </p>
+              {(values.volume * values.minutes) / 60 >
+                values.fte * values.hours && (
+                <p className="callout">
+                  One task exceeds total team capacity. Check the reporting
+                  period, staffing and workload.
+                </p>
+              )}
+            </>
           )}
           <label>
             Evidence and sources
@@ -460,10 +656,15 @@ export default function Conversation({
               onChange={(e) => question(e.target.value)}
             />
           </label>
-          {remaining.length > 0 && (
+          {remaining.length > 0 && (!discovery || review) && (
             <p>
               Baseline or prior values remain for {remaining.join(", ")}. These
               are marked for follow-up in the profile.
+            </p>
+          )}
+          {discovery && !!unresolved.length && (
+            <p role="alert">
+              Resolve unclear values in Planning figures before review.
             </p>
           )}
           {stale && !confirmed && (
@@ -482,11 +683,13 @@ export default function Conversation({
                     className="primary"
                     disabled={stale || !!unresolved.length}
                     onClick={() => {
-                      apply(values);
+                      if (Object.keys(known).length) apply(values);
                       confirm(true);
                     }}
                   >
-                    Confirm and apply
+                    {Object.keys(known).length
+                      ? "Confirm and apply"
+                      : "Confirm profile"}
                   </button>
                 </>
               ) : (
@@ -494,7 +697,7 @@ export default function Conversation({
                   className="primary"
                   disabled={
                     lockedForm ||
-                    !Object.keys(known).length ||
+                    (!Object.keys(known).length && !findings.length) ||
                     !!unresolved.length
                   }
                   onClick={() => check(true)}

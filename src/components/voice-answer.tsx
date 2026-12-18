@@ -7,6 +7,7 @@ import type { Interview } from "./planning-intake";
 type Field = keyof Interview;
 type Props = {
   conversation?: {
+    discovery?: boolean;
     lang: string;
     send: (audio: string, signal: AbortSignal) => Promise<void>;
   };
@@ -246,13 +247,19 @@ export function VoiceAnswer({
       <div className="wi-head">
         <strong>Voice answer</strong>
         <small>
-          Optional · {conversation ? "multiple values" : "one number"} · 10
-          seconds maximum
+          Optional ·{" "}
+          {conversation?.discovery
+            ? "one short example"
+            : conversation
+              ? "multiple values"
+              : "one number"}{" "}
+          · 10 seconds maximum
         </small>
       </div>
       <p>
-        Only send aggregate figures. Audio goes to n8n and the Eraneos gateway
-        when you select Transcribe. You can discard before sending.
+        Only send aggregate information without names. Audio goes to n8n and the
+        Eraneos gateway when you select Transcribe. You can discard before
+        sending.
       </p>
       <div className="voice-controls">
         {!conversation && (
