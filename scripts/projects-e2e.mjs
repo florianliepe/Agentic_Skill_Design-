@@ -141,6 +141,8 @@ try {
       width,
     );
   }
+  await click("← Original workspace");
+  await p.getByRole("button", { name: "Switch project ↗" }).waitFor();
   assert.deepEqual(errors, []);
   console.log(
     "Project UI passed with simulated session and bundled project command",

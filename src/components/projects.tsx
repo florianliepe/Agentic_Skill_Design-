@@ -186,8 +186,7 @@ export default function Projects({
                 {x}
               </button>
             ))}
-        </nav>
-        <div className="sidebar-bottom">
+
           <button
             className="text-button"
             disabled={busy}
@@ -197,7 +196,7 @@ export default function Projects({
           >
             ← Original workspace
           </button>
-        </div>
+        </nav>
       </aside>
       <div className="main-area">
         <header className="topbar">
