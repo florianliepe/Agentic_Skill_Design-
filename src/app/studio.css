@@ -337,3 +337,5 @@
 .wi .rm-scroll table thead th:first-child{background:#302e2c}
 .wi .rm-scroll input{max-width:140px}
 .rm-chip{display:block;width:fit-content;padding:4px 8px;background:#ffe5d7;color:#85300b;margin:2px 0;border-radius:4px;white-space:nowrap;font-weight:600}
+
+.project-main{padding:clamp(12px,3vw,42px);max-width:1600px;margin:auto;overflow-wrap:anywhere}.project-main h1{font-size:clamp(24px,3vw,36px)}.project-main .actions{align-items:end}.project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;align-items:start}.project-main button.wi-box{width:100%;text-align:left;border-left:4px solid var(--orange,#fc6227);white-space:normal}.project-main button.wi-box:hover{background:#fff4ed}.project-list{max-height:54vh;overflow:auto;margin-top:12px}.project-main [hidden]{display:none!important}.project-main textarea{min-height:320px}

@@ -150,7 +150,7 @@ export default function Options({
       dec(x.moved),
     ]);
     const scope = [
-      "Synthetic demo",
+      group.tasks?"Imported · "+group.area+" · "+group.cohort:"Synthetic demo",
       group.role,
       group.location,
       group.fte + " FTE",

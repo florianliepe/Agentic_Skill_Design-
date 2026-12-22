@@ -21,7 +21,7 @@ export function impact(items: WorkItem[], index: number, v: Inputs, o: Option) {
   const growth = 1 + v.growth / 100;
   const raw = (v.volume * growth * v.minutes) / 60;
   const assisted =
-    index === 4 || o.potential === 0
+    (items[index]?.locked??index === 4) || o.potential === 0
       ? 0
       : (v.volume * growth * v.adoption) / 100;
   const gross = (assisted * v.minutes * o.potential) / 6000;

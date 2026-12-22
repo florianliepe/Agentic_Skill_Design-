@@ -1,6 +1,13 @@
 "use client";
 import Transformation, { PortfolioContext } from "./transformation";
-import { empty, slot } from "@/lib/transformation";
+import { fullColumns, example, unified, readTable } from "@/lib/unified.mjs";
+import {
+  empty,
+  slot,
+  fromIntake,
+  validate,
+  type Portfolio,
+} from "@/lib/transformation";
 import Planning from "./workforce-planning";
 import { useState } from "react";
 import {
@@ -8,7 +15,6 @@ import {
   compare,
   demoRows,
   markdown,
-  parseMarkdown,
   profiles,
   reportFile,
 } from "@/lib/workforce.mjs";
@@ -22,6 +28,7 @@ type Skill = {
   current: number | null;
 };
 type Group = {
+  tasks?: import("@/lib/workforce-tasks").WorkItem[];
   id: string;
   role: string;
   area: string;
@@ -83,20 +90,69 @@ function Select({
     </label>
   );
 }
-export default function Workforce({ voiceToken }: { voiceToken?: string }) {
-  const [portfolio, store] = useState(empty);
-  const [scope, setScope] = useState({ role: "Product Owner", site: "Berlin" });
-  const [tab, setTab] = useState("Role benchmark");
-  const [data, setData] = useState({
-    groups: initial,
-    source: "Synthetic demo",
-    rows: demo,
-  });
+export type Snapshot = { rows: string[][]; portfolio: Portfolio | null };
+export default function Workforce({
+  voiceToken,
+  saved,
+  roles = [],
+  save,
+}: {
+  voiceToken?: string;
+  saved?: Snapshot;
+  roles?: { id: string; title: string; description: string }[];
+  save?: (value: Snapshot) => void;
+}) {
+  const [data, setData] = useState<{
+    groups: Group[];
+    source: string;
+    rows: string[][];
+  }>(() =>
+    saved
+      ? {
+          groups: saved.rows.length ? unified(saved.rows) : [],
+          rows: saved.rows,
+          source: "Project intake",
+        }
+      : { groups: initial, source: "Synthetic demo", rows: demo },
+  );
+  const [portfolio, store] = useState(() =>
+    saved?.portfolio ? validate(saved.portfolio, data.groups) : empty(),
+  );
+  const [scope, setScope] = useState<{
+    role: string;
+    site: string;
+    id?: string;
+  }>(() =>
+    saved
+      ? {
+          role: data.groups[0]?.role,
+          site: data.groups[0]?.location,
+          id: data.groups[0]?.id,
+        }
+      : { role: "Product Owner", site: "Berlin" },
+  );
+  const [tab, setTab] = useState(saved ? "Intake" : "Role benchmark");
+  const extended = !!data.groups[0]?.tasks,
+    ready = extended || data.groups === initial;
   const [staged, stage] = useState<typeof data | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [generation, setGeneration] = useState(0);
   function switchDataset(next: typeof data) {
+    if (
+      portfolio.entries.length &&
+      !confirm(
+        "Replace this portfolio and local planning edits with the new intake?",
+      )
+    )
+      return;
+    store(next.groups[0]?.tasks ? fromIntake(next.groups) : empty());
+    const g = next.groups[0];
+    setScope(
+      next.groups === initial
+        ? { role: "Product Owner", site: "Berlin" }
+        : { role: g.role, site: g.location, id: g.id },
+    );
     setData(next);
     stage(null);
     setError("");
@@ -110,17 +166,18 @@ export default function Workforce({ voiceToken }: { voiceToken?: string }) {
     try {
       if (file.size > 5000000) throw Error("Use a file up to 5 MB.");
       let rows: string[][];
-      if (/\.md$/i.test(file.name)) rows = parseMarkdown(await file.text());
+      if (/\.md$/i.test(file.name)) rows = readTable(await file.text());
       else if (/\.csv$/i.test(file.name)) {
         const input = await parseImportFile(file);
+        const fields = input.headers.includes("Task") ? fullColumns : columns;
         if (
-          input.headers.length !== columns.length ||
-          !columns.every((x) => input.headers.includes(x))
+          input.headers.length !== fields.length ||
+          !fields.every((x) => input.headers.includes(x))
         )
           throw Error("Use the exact CSV headers shown in the template.");
-        rows = input.rows.map((r) => columns.map((c) => r[c]));
+        rows = input.rows.map((r) => fields.map((c) => r[c]));
       } else throw Error("Choose a .csv or .md file.");
-      stage({ groups: profiles(rows), rows, source: file.name });
+      stage({ groups: unified(rows), rows, source: file.name });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Cannot read this file.");
     } finally {
@@ -132,38 +189,132 @@ export default function Workforce({ voiceToken }: { voiceToken?: string }) {
       <div className="wi-head">
         <div className="wi-tabs">
           {[
+            ...(saved ? ["Intake"] : []),
             "Role benchmark",
             "Strategic fit",
             "Task intelligence",
             "Scenario planning",
             "Workforce options",
             "Transformation portfolio",
-            "Intake",
+            ...(saved ? [] : ["Intake"]),
           ].map((x) => (
-            <button key={x} aria-pressed={x === tab} onClick={() => setTab(x)}>
+            <button
+              key={x}
+              disabled={!data.groups.length && x !== "Intake"}
+              aria-pressed={x === tab}
+              onClick={() => setTab(x)}
+            >
               {x}
             </button>
           ))}
         </div>
         <span className="wi-source">
-          {tab === "Transformation portfolio"
-            ? "Local · synthetic baseline"
+          {saved
+            ? "Project · manual save"
             : data.groups === initial
               ? "Synthetic demo"
               : "Local file · " + data.source}
         </span>
       </div>
-      {tab === "Transformation portfolio" && (
+      {save && data.groups.length > 0 && (
+        <div className="actions">
+          <button
+            className="primary"
+            onClick={() =>
+              save({ rows: data.rows, portfolio: extended ? portfolio : null })
+            }
+          >
+            Save intake & portfolio
+          </button>
+          <small>
+            Includes roadmap limits. Scenario sliders are local until
+            transferred.
+          </small>
+        </div>
+      )}
+      {roles.length > 0 && (
+        <details className="wi-box">
+          <summary>
+            Project role links ·{" "}
+            {
+              roles.filter((r) => data.groups.some((g) => g.role === r.title))
+                .length
+            }{" "}
+            of {roles.length} matched
+          </summary>
+          {roles.map((r) => (
+            <details key={r.id}>
+              <summary>
+                {r.id} · {r.title} ·{" "}
+                {data.groups.filter((g) => g.role === r.title).length} groups
+              </summary>
+              <p style={{ whiteSpace: "pre-wrap" }}>{r.description}</p>
+            </details>
+          ))}
+          <p>
+            Names must match the Role column exactly. Review mismatches before
+            saving.
+          </p>
+        </details>
+      )}
+      {extended && (
+        <div className="wi-box wi-head">
+          <strong>
+            {data.groups.length} groups ·{" "}
+            {Number(data.groups.reduce((n, g) => n + g.fte, 0).toFixed(2))} FTE
+            · {portfolio.entries.length} entries
+          </strong>
+          {tab !== "Transformation portfolio" && (
+            <button
+              className="text-button"
+              onClick={() => setTab("Transformation portfolio")}
+            >
+              Portfolio & roadmap →
+            </button>
+          )}
+        </div>
+      )}
+      {tab === "Transformation portfolio" && !ready && (
+        <p className="callout">
+          Import a task table under Intake to plan investments.
+        </p>
+      )}
+      {tab === "Transformation portfolio" && ready && (
         <Transformation
           p={portfolio}
           set={store}
-          groups={initial}
+          groups={data.groups}
           go={setTab}
           download={download}
         />
       )}
       <div hidden={tab !== "Intake"} className="wi-box">
         <h2>Bring in aggregate role profiles</h2>
+        <p>
+          <strong>For planning through to roadmap</strong> use the task
+          template. Add one task per row with its primary skill, monthly volume,
+          minutes per unit, automation %, review minutes, control and transfer
+          permission. Zero automation locks human work. Leave all task fields
+          blank for supporting skills. Up to 100 tasks.
+        </p>
+        <div className="actions">
+          <button
+            className="secondary"
+            onClick={() =>
+              download("tasks.csv", reportFile(fullColumns, example, false, ""))
+            }
+          >
+            Task CSV template
+          </button>
+          <button
+            className="secondary"
+            onClick={() => download("tasks.md", markdown(example, fullColumns))}
+          >
+            Task Markdown template
+          </button>
+        </div>
+        <hr />
+        <strong>Benchmark only</strong>
         <p>
           One row per skill. Repeat the same FTE total for each role, area,
           location and age cohort combination. Use distinct groups and omit
@@ -203,7 +354,9 @@ export default function Workforce({ voiceToken }: { voiceToken?: string }) {
         </label>
         <p>
           Use the template columns. Levels 1–4 · weights 1–3 · up to 2,000 rows.
-          Files stay in this tab. Reloading or signing out clears them.
+          {saved
+            ? "Files stay local until you save the project intake."
+            : "Files stay in this tab. Reloading or signing out clears them."}
         </p>
         {error && (
           <p role="alert" className="error">
@@ -214,7 +367,10 @@ export default function Workforce({ voiceToken }: { voiceToken?: string }) {
           <div className="callout">
             <strong>
               {staged.source} · {staged.groups.length} groups ·{" "}
-              {staged.rows.length} rows
+              {staged.rows.length} rows ·{" "}
+              {staged.groups[0]?.tasks
+                ? "Creates a portfolio with 20% growth, 65% adoption and 120 hours/FTE per month. Review before use."
+                : "Benchmark only"}
             </strong>
             <p>{staged.groups.slice(0, 3).map(label).join(" / ")}</p>
             <button className="primary" onClick={() => switchDataset(staged)}>
@@ -229,11 +385,16 @@ export default function Workforce({ voiceToken }: { voiceToken?: string }) {
         <div className="actions">
           <button
             className="secondary"
-            onClick={() => download("workforce-intake.md", markdown(data.rows))}
+            onClick={() =>
+              download(
+                "workforce-intake.md",
+                markdown(data.rows, extended ? fullColumns : columns),
+              )
+            }
           >
             Export active intake as Markdown
           </button>
-          {data.groups !== initial && (
+          {!saved && data.groups !== initial && (
             <button
               className="text-button"
               onClick={() =>
@@ -258,9 +419,15 @@ export default function Workforce({ voiceToken }: { voiceToken?: string }) {
           ].includes(tab)
         }
       >
-        {data.groups === initial ? (
+        {ready ? (
           <PortfolioContext.Provider
+            key={generation}
             value={(entry, horizon) => {
+              if (extended) {
+                entry.groupId = scope.id;
+                entry.taskName = data.groups.find((g) => g.id === scope.id)
+                  ?.tasks?.[entry.task].name;
+              }
               if (portfolio.entries.length >= 100) {
                 window.alert("Export or remove entries first. Limit 100.");
                 return;
@@ -301,6 +468,7 @@ export default function Workforce({ voiceToken }: { voiceToken?: string }) {
             }}
           >
             <Planning
+              portfolio={extended ? portfolio : undefined}
               voiceToken={
                 [
                   "Task intelligence",
@@ -310,10 +478,66 @@ export default function Workforce({ voiceToken }: { voiceToken?: string }) {
                   ? voiceToken
                   : undefined
               }
+              transfer={
+                extended
+                  ? (g, items, settings) => {
+                      if (
+                        !portfolio.entries.some(
+                          (e) => e.groupId === g.id && e.active,
+                        )
+                      ) {
+                        alert(
+                          "No active tasks for this group. Restore its entries before updating.",
+                        );
+                        return;
+                      }
+                      const next = {
+                        ...portfolio,
+                        limits:
+                          portfolio.horizon === settings.horizon
+                            ? portfolio.limits
+                            : undefined,
+                        horizon: settings.horizon,
+                        deadline: Math.min(
+                          portfolio.deadline,
+                          settings.horizon,
+                        ),
+                        entries: portfolio.entries.map((e) => {
+                          if (e.groupId !== g.id || !e.active) return e;
+                          const t = items[e.task];
+                          return {
+                            ...e,
+                            volume: t.volume,
+                            minutes: t.minutes,
+                            potential: t.potential,
+                            review: t.review,
+                            level: t.level,
+                            future: t.skill,
+                            skill: t.skill,
+                            transferable: t.transferable,
+                            fte: g.fte,
+                            growth: settings.growth,
+                            adoption: settings.adoption,
+                            hours: settings.hours,
+                          };
+                        }),
+                      };
+                      try {
+                        validate(next, data.groups);
+                        store(next);
+                        setTab("Transformation portfolio");
+                      } catch {
+                        alert(
+                          "Check your inputs. Automated tasks require at least one review minute.",
+                        );
+                      }
+                    }
+                  : undefined
+              }
               options={tab === "Workforce options"}
               scope={scope}
               setScope={setScope}
-              groups={initial}
+              groups={data.groups}
               tasks={tab === "Task intelligence"}
               go={setTab}
               download={download}
@@ -323,9 +547,7 @@ export default function Workforce({ voiceToken }: { voiceToken?: string }) {
           <div className="wi-box">
             <h2>Planning requires task data</h2>
             <p>
-              This file contains role profiles only. Synthetic planning
-              assumptions are kept separate. Clear the import under Intake to
-              use the demo.
+              Import the extended task table under Intake to enable planning.
             </p>
             <button className="secondary" onClick={() => setTab("Intake")}>
               Open intake
@@ -334,17 +556,19 @@ export default function Workforce({ voiceToken }: { voiceToken?: string }) {
         )}
       </div>
       <div hidden={!["Role benchmark", "Strategic fit"].includes(tab)}>
-        <Analysis
-          plan={(g) => {
-            setScope({ role: g.role, site: g.location });
-            setTab("Task intelligence");
-            window.scrollTo(0, 0);
-          }}
-          key={generation}
-          groups={data.groups}
-          source={data.source}
-          strategic={tab === "Strategic fit"}
-        />
+        {data.groups.length > 0 && (
+          <Analysis
+            plan={(g) => {
+              setScope({ role: g.role, site: g.location, id: g.id });
+              setTab("Task intelligence");
+              window.scrollTo(0, 0);
+            }}
+            key={generation}
+            groups={data.groups}
+            source={data.source}
+            strategic={tab === "Strategic fit"}
+          />
+        )}
       </div>
     </div>
   );
@@ -709,7 +933,7 @@ function Analysis({
                         </small>
                         <strong>{pct(r.scenario)} fit</strong>
                         <small>{pct(r.coverage)} known</small>
-                        {groups === initial && (
+                        {(groups === initial || groups[0].tasks) && (
                           <button
                             className="text-button"
                             onClick={() => plan(r.profile)}

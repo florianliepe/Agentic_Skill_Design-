@@ -1,6 +1,9 @@
 import { productMatrix } from "./product-matrix.mjs";
 
 export type WorkGroup = {
+  id?: string;
+  cohort?: string;
+  tasks?: WorkItem[];
   role: string;
   location: string;
   area: string;
@@ -8,6 +11,7 @@ export type WorkGroup = {
   skills: { skill: string; current: number | null }[];
 };
 export type WorkItem = {
+  locked?: boolean;
   name: string;
   skill: string;
   level: number;
@@ -79,6 +83,7 @@ const playbooks: Record<string, [string, number][]> = {
 };
 
 export function tasksFor(group: WorkGroup): WorkItem[] {
+  if (group.tasks) return group.tasks;
   const minutes = [30, 45, 60, 30, 30];
   return playbooks[group.role].map(([name, index], i) => ({
     name,

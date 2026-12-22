@@ -5,6 +5,10 @@ import { assumptions, levers, names, type Action } from "./workforce-options";
 import type { Inputs } from "./discovery-impact";
 
 export type Entry = Inputs & {
+  skill?: string;
+  transferable?: boolean;
+  groupId?: string;
+  taskName?: string;
   id: string;
   role: string;
   site: string;
@@ -31,7 +35,45 @@ export type Portfolio = {
   entries: Entry[];
   manual: Record<string, Action[]>;
 };
-export const team = (e: Entry) => e.role + " · " + e.site;
+export const matches = (g: WorkGroup, e: Entry) =>
+  g.role === e.role &&
+  g.location === e.site &&
+  (g.tasks ? g.id === e.groupId : !e.groupId);
+export const team = (e: Entry) =>
+  e.groupId ? JSON.parse(e.groupId).join(" · ") : e.role + " · " + e.site;
+export function fromIntake(groups: WorkGroup[]): Portfolio {
+  return {
+    ...empty(),
+    entries: groups.flatMap((g) =>
+      (g.tasks || []).map((t, task) => ({
+        id: crypto.randomUUID(),
+        groupId: g.id,
+        taskName: t.name,
+        role: g.role,
+        site: g.location,
+        task,
+        level: t.level,
+        potential: t.potential,
+        review: t.review,
+        title: t.name,
+        source: "Workforce intake",
+        change: t.name,
+        future: t.skill,
+        control: t.control,
+        active: true,
+        after: [],
+        delay: 1,
+        blocked: false,
+        volume: t.volume,
+        minutes: t.minutes,
+        growth: 20,
+        adoption: 65,
+        hours: 120,
+        fte: g.fte,
+      })),
+    ),
+  };
+}
 export const slot = (e: Entry) => team(e) + " / " + e.task;
 export const empty = (): Portfolio => ({
   version: 1,
@@ -135,13 +177,23 @@ export function validate(p: Portfolio, groups: WorkGroup[]) {
     invalid();
   const active = new Set<string>();
   for (const e of p.entries) {
+    const group = groups.find((g) => matches(g, e));
+    const task = group && tasksFor(group)[e.task];
     if (
-      !groups.some((g) => g.role === e.role && g.location === e.site) ||
+      !task ||
+      (!group?.tasks &&
+        (e.groupId !== undefined ||
+          e.skill !== undefined ||
+          e.transferable !== undefined)) ||
+      (e.skill !== undefined &&
+        !group?.skills.some((x) => x.skill === e.skill)) ||
+      (e.transferable !== undefined && typeof e.transferable !== "boolean") ||
+      (group?.tasks && task.name !== e.taskName) ||
       typeof e.id !== "string" ||
       !/^[-a-zA-Z0-9]{1,60}$/.test(e.id) ||
-      !num(e.task, 0, 4) ||
+      !num(e.task, 0, 99) ||
       !num(e.level, 1, 4) ||
-      !num(e.potential, 0, e.task === 4 ? 0 : 100) ||
+      !num(e.potential, 0, (task.locked ?? e.task === 4) ? 0 : 100) ||
       !num(e.review, e.potential ? 1 : 0, 1440) ||
       !num(e.volume, 0, 100000) ||
       !num(e.minutes, 1, 1440) ||
@@ -190,9 +242,7 @@ export function portfolio(p: Portfolio, groups: WorkGroup[]) {
   const teams = keys.map((key) => {
     const rows = active.filter((e) => team(e) === key),
       first = rows[0];
-    const group = groups.find(
-      (g) => g.role === first.role && g.location === first.site,
-    )!;
+    const group = groups.find((g) => matches(g, first))!;
     const { hours, fte, growth } = first;
     if (
       rows.some(
@@ -204,12 +254,14 @@ export function portfolio(p: Portfolio, groups: WorkGroup[]) {
           key +
           ". Align team assumptions before comparing.",
       );
-    const siblings = keys.filter((k) =>
-      k.startsWith(group.role + " · "),
-    ).length;
+    const siblings = new Set(
+      active.filter((e) => e.role === group.role).map(team),
+    ).size;
     const donors = groups.filter(
       (g) =>
-        g.role === group.role && !keys.includes(g.role + " · " + g.location),
+        g.location !== group.location &&
+        g.role === group.role &&
+        !active.some((e) => matches(g, e)),
     );
     const work = tasksFor(group).map((t, index) => {
       const e = rows.find((x) => x.task === index);
@@ -225,7 +277,17 @@ export function portfolio(p: Portfolio, groups: WorkGroup[]) {
       const start = e
         ? Math.max(levers.Bot.lead, ready.get(e.id)!) + 1
         : Infinity;
-      return { t, e, raw, saving, start };
+      return {
+        t: {
+          ...t,
+          skill: e?.skill ?? t.skill,
+          transferable: e?.transferable ?? t.transferable,
+        },
+        e,
+        raw,
+        saving,
+        start,
+      };
     });
     const available = (g: WorkGroup, skill: string, level: number) =>
       (g.skills.find((s) => s.skill === skill)?.current ?? 0) >= level;

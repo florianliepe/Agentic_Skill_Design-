@@ -52,7 +52,7 @@ export default function DiscoveryScenarios({
   useEffect(() => () => request.current?.abort(), []);
   const { items, selected, role, site, horizon } = profile,
     t = items[selected];
-  const locked = selected === 4;
+  const locked = profile.items[selected].locked??selected === 4;
   const refs = (o: Option) => o.refs.map((id) => findings[id - 1]);
   const permitted = (o: Option) =>
     !locked && refs(o).some((f) => f.topic === "automation");

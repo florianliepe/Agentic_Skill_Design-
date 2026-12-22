@@ -5,6 +5,7 @@ import {
   empty,
   portfolio,
   sample,
+  matches,
   slot,
   team,
   validate,
@@ -108,9 +109,7 @@ export default function Transformation({
     });
   }
   const task = (x: Entry) =>
-    tasksFor(groups.find((g) => g.role === x.role && g.location === x.site)!)[
-      x.task
-    ];
+    tasksFor(groups.find((g) => matches(g, x))!)[x.task];
   const label = (x: Entry) =>
     "T" + (entries.indexOf(x) + 1) + " · " + task(x).name;
   const conflicts = entries.filter(
@@ -253,20 +252,22 @@ export default function Transformation({
       <div className="wi-head">
         <h2>Transformation portfolio</h2>
         <div className="actions">
-          <button
-            className="secondary"
-            onClick={() => {
-              if (
-                !entries.length ||
-                confirm(
-                  "Replace this portfolio with five synthetic interviews?",
+          {!groups[0]?.tasks && (
+            <button
+              className="secondary"
+              onClick={() => {
+                if (
+                  !entries.length ||
+                  confirm(
+                    "Replace this portfolio with five synthetic interviews?",
+                  )
                 )
-              )
-                replace(sample(groups));
-            }}
-          >
-            Load sample
-          </button>
+                  replace(sample(groups));
+              }}
+            >
+              Load sample
+            </button>
+          )}
           <button className="secondary" onClick={() => go("Scenario planning")}>
             New interview
           </button>
@@ -281,8 +282,7 @@ export default function Transformation({
         </div>
       </div>
       <p>
-        Local session · {entries.length} interviews · {teams.length} teams. Save
-        JSON before leaving Workforce intelligence. No automatic storage.
+        {entries.length} entries · {teams.length} teams. Save changes explicitly or export a JSON copy.
       </p>
       <div className="tp-tools">
         <label>

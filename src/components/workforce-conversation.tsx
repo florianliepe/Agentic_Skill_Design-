@@ -261,7 +261,7 @@ export default function Conversation({
       snapshot.area +
         " · " +
         snapshot.horizon +
-        " months · synthetic planning context",
+        " months · planning assumptions",
       "",
       "## Workforce assumptions",
       "",

@@ -12,10 +12,12 @@ const eur = (x: number) =>
   (x < 0 ? "−" : "") + "€" + n(Math.round(Math.abs(x)));
 const fmt = (x: number) => Math.round(x * 100) / 100;
 type Props = {
+  portfolio?: import("@/lib/transformation").Portfolio;
+  transfer?: (group: WorkGroup, items: WorkItem[], settings: Settings) => void;
   voiceToken?: string;
   options: boolean;
-  scope: { role: string; site: string };
-  setScope: (v: { role: string; site: string }) => void;
+  scope: { role: string; site: string; id?: string };
+  setScope: (v: { role: string; site: string; id?: string }) => void;
   groups: WorkGroup[];
   tasks: boolean;
   go: (tab: string) => void;
@@ -65,21 +67,72 @@ export default function Planning({
   options,
   scope,
   setScope,
+  transfer,
+  portfolio,
   groups,
   tasks,
   go,
   download,
 }: Props) {
   const { role, site } = scope;
-  const [settings, S] = useState(defaults),
+  const [byGroup, setByGroup] = useState<Record<string, Settings>>({});
+  const [common, setCommon] = useState(defaults),
     [changes, T] = useState<Record<string, WorkItem[]>>({});
   const [picked, pick] = useState(1),
-    [selected, select] = useState(0);
+    [indexSelected, select] = useState(0);
   const [rosters, setRosters] = useState<Record<string, number>>({});
-  const original = groups.find((g) => g.role === role && g.location === site)!;
-  const key = role + "/" + site;
-  const group = { ...original, fte: rosters[key] ?? original.fte };
-  const items = changes[key] || tasksFor(original);
+  const original = groups.find(
+    (g) =>
+      g.role === role &&
+      g.location === site &&
+      (!scope.id || scope.id === g.id),
+  )!;
+  const key = original.tasks
+    ? [role, site, original.area, original.cohort].join(" · ")
+    : role + "/" + site;
+  const rows =
+    portfolio?.entries.filter((e) => e.active && e.groupId === original.id) ??
+    [];
+  const first = rows[0];
+  const settings = portfolio
+    ? (byGroup[key] ?? {
+        ...defaults,
+        horizon: portfolio.horizon,
+        ...(first
+          ? {
+              growth: first.growth,
+              hours: first.hours,
+              adoption: first.adoption,
+            }
+          : {}),
+      })
+    : common;
+  function S(next: Settings) {
+    if (portfolio) setByGroup({ ...byGroup, [key]: next });
+    else setCommon(next);
+  }
+  const group = {
+    ...original,
+    fte: rosters[key] ?? first?.fte ?? original.fte,
+  };
+  const items =
+    changes[key] ||
+    tasksFor(original).map((t, index) => {
+      const e = rows.find((x) => x.task === index);
+      return e
+        ? {
+            ...t,
+            volume: e.volume,
+            minutes: e.minutes,
+            potential: e.potential,
+            review: e.review,
+            level: e.level,
+            skill: e.skill ?? t.skill,
+            transferable: e.transferable ?? t.transferable,
+          }
+        : t;
+    });
+  const selected = Math.min(indexSelected, items.length - 1);
   const list = scenarios(group, groups, items, settings);
   const plan = list[picked],
     redesign = list[2],
@@ -170,7 +223,7 @@ export default function Planning({
       ]),
     );
     const title =
-      "Synthetic demo · " +
+      (original.tasks ? "Imported · " : "Synthetic demo · ") +
       key +
       " · " +
       group.fte +
@@ -193,7 +246,7 @@ export default function Planning({
     const body = reportFile(headers, sums, true, "Workforce scenarios").replace(
       /<p>Weighted share.*?<\/p>/,
       "<p>" +
-        title +
+        title.replaceAll("&", "&amp;").replaceAll("<", "&lt;") +
         "</p><p>" +
         settingsText +
         "</p><p>Monthly run rates. Cost = external gap cover + internal transfers + AI. Existing payroll excluded. Unknown ratings cannot supply qualified hours.</p>",
@@ -230,7 +283,11 @@ export default function Planning({
           <select
             value={role}
             onChange={(e) => {
-              setScope({ role: e.target.value, site });
+              const g =
+                groups.find(
+                  (x) => x.role === e.target.value && x.location === site,
+                ) ?? groups.find((x) => x.role === e.target.value)!;
+              setScope({ role: g.role, site: g.location, id: g.id });
               select(0);
             }}
           >
@@ -242,13 +299,28 @@ export default function Planning({
         <label>
           Home location
           <select
-            value={site}
-            onChange={(e) => setScope({ role, site: e.target.value })}
+            value={original.tasks ? original.id : site}
+            onChange={(e) => {
+              const g = groups.find(
+                (x) =>
+                  x.role === role &&
+                  (x.tasks ? x.id : x.location) === e.target.value,
+              )!;
+              select(0);
+              setScope({ role, site: g.location, id: g.id });
+            }}
           >
             {groups
               .filter((g) => g.role === role)
               .map((g) => (
-                <option key={g.location}>{g.location}</option>
+                <option
+                  key={g.id ?? g.location}
+                  value={g.tasks ? g.id : g.location}
+                >
+                  {g.tasks
+                    ? [g.location, g.area, g.cohort].join(" · ")
+                    : g.location}
+                </option>
               ))}
           </select>
         </label>
@@ -271,6 +343,21 @@ export default function Planning({
           </strong>
           <small>{group.area} · aggregate capacity</small>
         </div>
+        {transfer && (
+          <button
+            className="primary"
+            onClick={() => {
+              if (
+                confirm(
+                  "Update active tasks for this group and the shared horizon? A changed horizon resets roadmap limits.",
+                )
+              )
+                transfer(group, items, settings);
+            }}
+          >
+            Update portfolio
+          </button>
+        )}
         {options ? (
           <button className="secondary" onClick={() => go("Scenario planning")}>
             View scenarios
@@ -415,7 +502,7 @@ export default function Planning({
                         ["review", "Review min / AI unit", 0, 1440],
                       ] as const
                     ).map(([field, label, min, limit]) =>
-                      selected === 4 &&
+                      (item.locked ?? selected === 4) &&
                       (field === "potential" || field === "review") ? null : (
                         <label key={field}>
                           {label}
@@ -452,7 +539,7 @@ export default function Planning({
                       </select>
                     </label>
                   </div>
-                  {selected !== 4 && (
+                  {!(item.locked ?? selected === 4) && (
                     <label>
                       Cross-staffing
                       <select

@@ -12,6 +12,7 @@ export const columns = [
   "Target",
   "Weight",
 ];
+const profileHeaders=columns;
 export function demoRows() {
   return productMatrix.cases.flatMap((c, i) =>
     ["Berlin", "Munich", "Hamburg"].flatMap((location, j) =>
@@ -90,7 +91,7 @@ export function profiles(rows) {
   });
   return [...groups.values()];
 }
-export function parseMarkdown(text) {
+export function parseMarkdown(text,columns=profileHeaders) {
   const lines = text.split(/\r?\n/).map((x) => x.trim());
   const cells = (x) =>
     x
@@ -115,7 +116,7 @@ export function parseMarkdown(text) {
   }
   return rows;
 }
-export function markdown(rows) {
+export function markdown(rows,columns=profileHeaders) {
   const line = (row) => "| " + row.join(" | ") + " |";
   return [
     "# Workforce intake",
